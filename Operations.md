@@ -102,7 +102,14 @@ gcr.io/<GCP_PROJECT_ID>/
 
 ### Image: athenaeum-hub
 This is the basic jupyterhub image. We add to it a configuration file, which reads from the ConfigMap we'll create to dynamically update, which implies significant modifications to the normal jupyterhub configuration file (thanks again [zero-to-jupyterhub](https://zero-to-jupyterhub-with-kubernetes.readthedocs.io/en/latest/)). 
-We 
+
+In addition to the configuration file we've needed to add a modification to the stock OAuthenticator to deal with logout issues with the Auth0 implementation - it doesn't work.
+
+## Building an Image
+
+The Google Cloud Build (gcb).
+
+
 
 
 
