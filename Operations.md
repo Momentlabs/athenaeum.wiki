@@ -63,6 +63,20 @@ Once you've picked an environment directory: root to role your own, testing, sta
 > terraform plan
 > terraform apply
 ```
+After the final apply you should see something like:
+```
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_endpoint = 35.227.166.190
+cluster_name = athenaeum-notebooks-staging-1
+description = staging cluster for athenaeum-notebooks #1
+initial_node_count = 3
+machine_type = n1-standard-1
+```
+
+You only need to do the init once, or anytime you need to update the module references (if you change the momentlabs/gke module then you may have to `rm -rf .terraform && terraform init`). 
 
 Strictly speaking the plan is not necessary, you could go straight from init to apply, but if something is not quite configured right the plan command is a useful check. Plan does an sort of dry run based current state and tells you what terraform would do if it was going to apply right now.
 You will be required to type "yes" during apply before terraform actually commits to provisioning resources. 
