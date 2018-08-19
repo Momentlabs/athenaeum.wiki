@@ -1,6 +1,15 @@
 # Operations
+This is being run Google Kubernetes Engine (GKE). We'll be running a single Jupyterhub Instance on each Kubernetes Cluster (that is the current thinking). We're using Helm as much for the templating as anything else. This started from the very good work at [Zero-to-Jupyterhub](https://zero-to-jupyterhub-with-kubernetes.readthedocs.io/en/latest/). For any number of reasons it was important to rebuild from the ground up.
 
-## Athenaeum Cluster Set up
+The basic operational elements are
+* Cluster Provisioning including Helm
+* Images and Image Build
+* Jupyterhub Configuration
+* Kubernetes Architecture and Configuraiton
+* Application Provisioning
+
+
+## Athenaeum Cluster Provisioning
 Cluster set up is now managed by terraform. The repo: https://github.com/Momentlabs/athenaeum-terraform has the current setup. It's dependent on a cluster building module at: https://github.com/Momentlabs/terraform-modules. The readme in the athenaeum repo has instructions but here is a short vesion:
 
 ### Requirements and Set Up
@@ -72,6 +81,28 @@ Look at Helm
 * ```helm list``` This will come up empty - as it should. If it doesn't error that means it's working.
 
 At this point the cluster is ready for use.
+
+# Images
+We're using the Google Cloud Build infrastructure for build and as much CDI as we can reasonably get out of it - no reason that I can see at this point that it we don't do most of it from this.
+
+## Image List
+
+We are basing our Jupyterhub on the Dockerhub images that the Jupyterhub team creates. It seems as good as any choice at this point.
+
+We're keeping our own images on Google Container Registry, gcr.io. Images there are referenced as
+```
+gcr.io/<GCP_PROJECT_ID>/
+```
+
+
+|Image|Description|
+|----------------------------------------------|--------------------------------------------|
+| jupyterhub/jupyterhub | Base jupyterhub image from the Jupyter team |
+| gcr.io/momentlabs-juptyterhub/athenaeum-hub | Deployable image for the hub. | 
+
+### Image: athenaeum-hub
+This is the basic jupyterhub image. We add to it a configuration file, which reads from the ConfigMap we'll create to dynamically update, which implies significant modifications to the normal jupyterhub configuration file (thanks again [zero-to-jupyterhub](https://zero-to-jupyterhub-with-kubernetes.readthedocs.io/en/latest/)). 
+We 
 
 
 
