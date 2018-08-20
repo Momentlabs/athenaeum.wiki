@@ -145,13 +145,13 @@ Images are kept in GCR. This means that the image name will have the following s
 gcr.io/<GCP_PROJECT_NAME>/<BASE_IMAGE_NAME>:TAG
 ```
 
-We currently are tagging images with the git metadata branch name from the repo where the Dockerfile image is kept. We use both branch name and the short SHA of the commit that we're building. So for example
+We currently are tagging images with the git metadata branch name from the repo where the Dockerfile image is kept. We use both branch name and the short SHA of the commit that we're building. So for example, if we're building the image: gcr.io/momentlabs-jupyter/athenaeum-hub, we will get an image with the following tags:
 ```
 gcr.io/momentlabs-jupyter/athenaeum-hub:latest
 gcr.io/momentlabs-jupyter/athenaeum-hub:staging
 gcr.io/momentlabs-jupyter/athenaeum-hub:90f2687
 ```
-could all refer to the same image just made from the Dockerfile for athenaeum-hub off the staging branch of the commit with short SHA 90f2687.
+These all refer to the same image just made from the Dockerfile for athenaeum-hub off the staging branch of the commit with short SHA 90f2687.
 
 ### Building images
 
