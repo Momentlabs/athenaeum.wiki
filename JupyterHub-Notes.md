@@ -143,3 +143,45 @@ c.KubeSpawner.volume_mounts = [{
 ```
 
 
+### Development Environment
+The KubeSpawner [`SETUP.md`](https://github.com/jupyterhub/kubespawner/blob/master/SETUP.md) describes a clever method for setting up Minkube to run a environment that will enable Jupyterhub with KubeSpawner to run on the local machine, but have it talk to a Kubernetes cluster for the purposes of spawning notebooks. Makes debugging and learning much much more efficient (otherwise you end up creating new Docker images and Helm upgrading or otherwise to restart the hub). 
+
+This seems to have gotten much less complicate then when originally proposed and suggests that we might easily do this without VirtualBox.
+
+Essentially
+
+* Install minikube as a container environment on VirtualBox
+* Create a route to minikube in local 127.17.0.0 (which I believe is the default internal kube network)
+* Use the local network that VirtualBox creates to allow the pods to contact to the hub in local space.
+* Clone the KubeSpawner workspace locally
+* setup a virtualenv for development
+* install dummyauthenticator (forgoes proper auth - allows anyone to login)
+* install dependencies
+* install the configurable HTTP proxy
+* Set up an environment variable HUB_CONNECT_IP to pass to the notebooks
+* fire up Jupyterhub --no-ssl --debug
+
+#### Route the internal kubenetwork addresses used locally to minikube
+
+1. Start Minikube
+2. Add a route to allowing us to talk to pods
+```sh
+sudo route -n add -net 127.17.0.0/60 $(minikube.ip)
+```
+
+#### Set up HUB_CONNECT_IP so notebooks on minikube can talk back to the hub.
+
+The HUB_CONNECT_IP environment is used in the configfile to set up the hub ip address.
+```sh
+export HUB_CONNECT_IP=`ifconfig vboxnet0 | grep inet | awk '{ print $2; }' | sed 's/\/.*$//'`
+```
+
+
+
+
+
+
+
+
+
+
