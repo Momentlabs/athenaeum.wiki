@@ -60,4 +60,26 @@ Exit is through `KubeSpawner.stop(self, now=false)`. Which performs a Kubernetes
 `stop` then waits for the pod to be deleted by polling on `PodReflector.Pods.get(self.pod_name)
 
 ### Configuring notebook storage
-Kubespawner can be configured to mount volumes. To do so you'll want 
+By default `KubeSpawner` uses the local storage that is attached to the container. Since this is ephemeral, disappearing with the container, it's not so useful as Notebook storage. In a kubernetes environment you want to attach this to a more permeanent `PersistentVolume` (pv). The currently recommended way to do this is through kubernetes `PersistentVolumeClaims` (pvc). On creating a pvc, Kubernetes will create an appropriatly sized and named pv. Further creations of pvcs with the same name and storage capacity will reference the kubernetes created pv. So the strategy is: 
+* Create a PVC for each SUN
+* Reference that PVC as a volume in SUN container spec
+* Mount the volume in the SUN container spec
+
+`KubeSpawner` will do all of the above.
+
+#### Creating a PVC
+
+The first thing that `KubeSpawner.start()` does is check configuration `config c.KubeSpawner.user_storage_pvc_ensure`. If that is `true` then `start()` executes a `create_namespaced_volume_claim` on the cluster. If that function suceeds we have a new pvc and associated storage, if it fails because the cluster already has the pvc, it silently continues, otherwise it reports an error.
+
+There are a number of configurations that are relevant to the pvc creation
+|Config|Type|Description|Default|Sample|
+|__|__|__|
+c.KubeSpawner.user_storage_pvc_ensure|Boolean|describes wether or not to check and create if missing a pvc|False|True|
+c.KubeSpawner.user_storage_capacity|Unicdoe|How much storage to ask for in the PVC|None|10Gi|
+c.KubeSpawner.user_storage_class|Unicode|What kind of storage to use, often provider dependent|None||
+c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|N|ReadWriteOnce|
+ 
+
+#### Pod manifest.
+
+There are a number of configurations related to the pod manifest, two that 
