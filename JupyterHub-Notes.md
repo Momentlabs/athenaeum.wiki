@@ -72,14 +72,21 @@ By default `KubeSpawner` uses the local storage that is attached to the containe
 The first thing that `KubeSpawner.start()` does is check configuration `config c.KubeSpawner.user_storage_pvc_ensure`. If that is `true` then `start()` executes a `create_namespaced_volume_claim` on the cluster. If that function suceeds we have a new pvc and associated storage, if it fails because the cluster already has the pvc, it silently continues, otherwise it reports an error.
 
 There are a number of configurations that are relevant to the pvc creation
+
 |Config|Type|Description|Default|Sample|
-|__|__|__|
+|--|--|--|--|--|
 c.KubeSpawner.user_storage_pvc_ensure|Boolean|describes wether or not to check and create if missing a pvc|False|True|
-c.KubeSpawner.user_storage_capacity|Unicdoe|How much storage to ask for in the PVC|None|10Gi|
+c.KubeSpawner.pvc_name_template|Unicode|'claim-{username}{servername}'|'notebook-{username}'|
+c.KubeSpawner.user_storage_capacity|Unicode|How much storage to ask for in the PVC|None|10Gi|
 c.KubeSpawner.user_storage_class|Unicode|What kind of storage to use, often provider dependent|None||
 c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|N|ReadWriteOnce|
- 
 
 #### Pod manifest.
 
-There are a number of configurations related to the pod manifest, two that 
+There are a number of configurations related to the pod manifest, two that necessary for managing the user volume on the SUN.
+
+|Config|Type|Description|Default|Sample|
+|--|--|--|--|--|
+c.KubeSpwaner.volumes|List(Unicode)|List of Kubernetes volume specifications for mounting to the users pod|None|`'name': 'home', 'persistentVolumeClaim': { 'claimName': 'notebook-{username}' }' `|
+
+Hello
