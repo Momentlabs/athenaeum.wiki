@@ -7,6 +7,8 @@ KubeSpawner introduces it's own set of configuration parameters, which are docum
 Here is a minimal Jupyterhub configuration file that uses KubeSpawner. This is lifted almost directly from the (current time of writing) KubeSpawner repo and is used for development.
 
 ```Python
+import os
+
 c.JupyterHub.spawner_class = 'kubespawner.KubeSpawner'
 
 c.JupyterHub.ip = '0.0.0.0'
@@ -27,6 +29,7 @@ c.KubeSpawner.hub_connect_ip = os.environ['HUB_CONNECT_IP']
 c.JupyterHub.hub_connect_ip = os.environ['HUB_CONNECT_IP']
 
 c.KubeSpawner.singleuser_service_account = 'default'
+
 # Do not use any authentication at all - any username / password will work.
 c.JupyterHub.authenticator_class = 'dummyauthenticator.DummyAuthenticator'
 ```
@@ -81,12 +84,60 @@ c.KubeSpawner.user_storage_capacity|Unicode|How much storage to ask for in the P
 c.KubeSpawner.user_storage_class|Unicode|What kind of storage to use, often provider dependent|None||
 c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|N|ReadWriteOnce|
 
-#### Pod manifest.
+#### Pod manifest
 
 There are a number of configurations related to the pod manifest, two that necessary for managing the user volume on the SUN.
 
 |Config|Type|Description|Default|Sample|
 |--|--|--|--|--|
 c.KubeSpwaner.volumes|List(Unicode)|List of Kubernetes volume specifications for mounting to the users pod|None|`'name': 'home', 'persistentVolumeClaim': { 'claimName': 'notebook-{username}' }' `|
+|c.KubeSpawner.volume_mounts|List(Unicode)|List of kubernetes volume mount specifications|None|`'name': 'home', 'mountPath': '/home/jovyan'`|
 
-Hello
+#### Example Config
+
+Putting all of this together, below is the simple config including setting up the `KubeSpawner` support for creating SUN cluster persistent storage. 
+
+```python
+import os
+
+c.JupyterHub.spawner_class = 'kubespawner.KubeSpawner'
+
+c.JupyterHub.ip = '0.0.0.0'
+c.JupyterHub.hub_ip = '0.0.0.0'
+
+# Don't try to cleanup servers on exit - since in general for k8s, we want
+# the hub to be able to restart without losing user containers
+c.JupyterHub.cleanup_servers = False
+
+# First pulls can be really slow, so let's give it a big timeout
+c.KubeSpawner.start_timeout = 60 * 5
+
+# Our simplest user image! Optimized to just... start, and be small!
+c.KubeSpawner.singleuser_image_spec = 'jupyterhub/singleuser:0.8'
+
+# The spawned containers need to be able to talk to the hub through the proxy!
+c.KubeSpawner.hub_connect_ip = os.environ['HUB_CONNECT_IP']
+c.JupyterHub.hub_connect_ip = os.environ['HUB_CONNECT_IP']
+
+c.KubeSpawner.singleuser_service_account = 'default'
+
+# Do not use any authentication at all - any username / password will work.
+c.JupyterHub.authenticator_class = 'dummyauthenticator.DummyAuthenticator'
+
+# Let's create a home directory via a PVC.
+c.KubeSpawner.user_storage_pvc_ensure = True
+# c.KubeSpawner.pvc_name_template  = 'notebook-{user}-{server}'
+c.KubeSpawner.user_storage_capacity = '10Gi'
+c.KubeSpawner.volumes = [{
+        'name': 'home',
+        'persistentVolumeClaim': {
+            'claimName': 'notebook-{username}'
+        }
+}]
+c.KubeSpawner.volume_mounts = [{
+    'name': 'home',
+    'mountPath': '/home/jovyan'
+}]
+```
+
+
