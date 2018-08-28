@@ -33,6 +33,8 @@ c.KubeSpawner.singleuser_service_account = 'default'
 # Do not use any authentication at all - any username / password will work.
 c.JupyterHub.authenticator_class = 'dummyauthenticator.DummyAuthenticator'
 ```
+### Configuration
+KubeSpawner is like other Jupyter project software and particularly like any addition to JupyterHub. KubeSpawner configures with [Traitlets](https://traitlets.readthedocs.io/en/latest/) as managed by JupyterHub: a python file is read in with a context that includes an ipyton `Config` object already instanced as the variable `c`. It means you can use arbitrary python (including import statements, though you should be sure that the module you want is available on the system. KubeSpawner defines configuration in the namespace `Kubespawner` so all configuration will take the form of `c.KubeSpawner.<variable> = <value>`. This configuration must find its way into the JupyterHub config file, usually called: `jupyterhub_config.py` as above.
 
 ### Basic Operation
 In essence, all spawners are responsible for:
@@ -82,7 +84,7 @@ c.KubeSpawner.user_storage_pvc_ensure|Boolean|describes wether or not to check a
 c.KubeSpawner.pvc_name_template|Unicode|'claim-{username}{servername}'|'notebook-{username}'|
 c.KubeSpawner.user_storage_capacity|Unicode|How much storage to ask for in the PVC|None|10Gi|
 c.KubeSpawner.user_storage_class|Unicode|What kind of storage to use, often provider dependent|None||
-c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|N|ReadWriteOnce|
+c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|None|ReadWriteOnce|
 
 #### Pod manifest
 
