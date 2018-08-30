@@ -1,4 +1,15 @@
-# JupyterHub Notes
+# JupyterHub on Kubernetes Notes
+
+## References, Inspiration and Heavy Lifting
+
+
+* [Jupyterhub](https://github.com/jupyterhub/jupyterhub) 
+* [Zero to JupyterHub](https://zero-to-jupyterhub.readthedocs.io/en/latest/) project ([repo](https://github.com/jupyterhub/zero-to-jupyterhub-k8s))
+* [KubeSpawner](https://github.com/jupyterhub/kubespawner) 
+
+## Service Discovery
+
+
 ## KubeSpawner
 [KubeSpawner](https://github.com/jupyterhub/kubespawner) is a [Jupyterhub](https://github.com/jupyterhub/jupyterhub) [Spawner](https://github.com/jupyterhub/jupyterhub/blob/master/jupyterhub/spawner.py) designed to spawn single-user-notebooks (SUNs) into a kubernetes cluster. It's used by the magnificent [Zero to JupyterHub](https://zero-to-jupyterhub.readthedocs.io/en/latest/) project ([repo](https://github.com/jupyterhub/zero-to-jupyterhub-k8s)).
 
@@ -35,6 +46,8 @@ c.JupyterHub.authenticator_class = 'dummyauthenticator.DummyAuthenticator'
 ```
 ### Configuration
 KubeSpawner is like other Jupyter project software and particularly like any addition to JupyterHub. KubeSpawner configures with [Traitlets](https://traitlets.readthedocs.io/en/latest/) as managed by JupyterHub: a python file is read in with a context that includes an ipyton `Config` object already instanced as the variable `c`. It means you can use arbitrary python (including import statements, though you should be sure that the module you want is available on the system. KubeSpawner defines configuration in the namespace `Kubespawner` so all configuration will take the form of `c.KubeSpawner.<variable> = <value>`. This configuration must find its way into the JupyterHub config file, usually called: `jupyterhub_config.py` as above.
+
+### Service Account
 
 ### Basic Operation
 In essence, all spawners are responsible for:
@@ -175,6 +188,14 @@ The HUB_CONNECT_IP environment is used in the configfile to set up the hub ip ad
 ```sh
 export HUB_CONNECT_IP=`ifconfig vboxnet0 | grep inet | awk '{ print $2; }' | sed 's/\/.*$//'`
 ```
+
+## Launching the notebook server
+
+What the Spawner does is create a process that runs a [Jupyter Notebook](https://github.com/jupyter/notebook) server. To enable this JupyterHub creates a class `SinglueUserNotebookApp(NotebookApp)` found [here](https://github.com/jupyterhub/jupyterhub/blob/master/jupyterhub/singleuser.py) subclassing the Jupyter Notebook `NotebookApp` found [here](https://github.com/jupyter/notebook/blob/master/notebook/notebookapp.py).
+
+`SingleUserNotebookApp` then, gets run as a command line in the process created by the Spawner.
+
+Practically what this means is that an image that is going to act as a notebook server, configured with whatever libraries you want, not only has to have the `Notebook` package installed, it needs `JupyterHub` too. Then the container is simply instructed to run `jupyterhub-singleuser`. By default there are a large number of environment variables that are expected to make singleuser work. In particular `JUPYTERHUB_API_TOKEN` needs to be set. The Spawner should take care of all of this.
 
 
 
