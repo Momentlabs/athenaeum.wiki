@@ -47,17 +47,17 @@ This last point provides an indirection that's used for Service Discovery. I exp
 ### Kubernetes Service
 
 There are three popular ways to do Service Discovery in Kubernetes. Two involve using the [Service resource](https://kubernetes.io/docs/concepts/services-networking/service/).
-The third, which requires that the application be Kubernetes aware involves the Kubernetes `Endpoints` - actually `Endpoints` are down there anyway, `Service` is an abstraction that uses them.
+The third, which requires that the application be Kubernetes aware involves Kubernetes `Endpoints` - actually `Endpoints` are down there anyway, `Service` is an abstraction that uses them.
 
 The `Service` resource is essentially an object that exposes an IP address, selects Pods using a selector in the usual way and maps ports from a Pod to the exposed IP address. Of course you can determine a mapping between the PODs port and a different arbitrary port on the Service. There are a number of interesting other things you can do with Services (use names instead of port numbers, attach `Endpoints` to a Service rather than use a Pod Selector). But for the JupyterHub case the above is about right.
 
-The default way `Service` works (and the way we will use it here) is to map an _internal_ ip address for the cluster - the `ClusterIP` and routes traffic to pods that have been selected (via the selector) by the service. The routing choices depend on the implementation and configuration, but if there is only one pod it's pretty straight forward.
+The default way `Service` works (and the way we will use it here) is to map an _internal_ ip address for the cluster - the `ClusterIP` - and route traffic to the pods that have been selected by the service. The routing choices depend on the implementation and configuration, but if there is only one pod selected that's where the traffic goes.
 
 From a service discovery perspective the value is that the service can be reached from the relatively durable and stable IP/Port address provided by the `Service` as the Pods come and go. The application only needs to discovery the `Service` address at startup. 
 
 ### Environment Variable Service Discovery
 
-To facilitate Service Discovery Kubernetes politely adds a set of environment variables for each active `Service` to a `Pod` when it is started. The two ones we'll concern ourselves with here are:
+To facilitate Service Discovery Kubernetes politely adds a set of environment variables for each active `Service` to a `Pod` when it is started. The two variables we'll concern ourselves with here are (Kubernetes supports the Docker container links variables as well):
 
 ```
 {ServiceName}_SERVICE_HOST
@@ -309,7 +309,7 @@ The HUB_CONNECT_IP environment is used in the configfile to set up the hub ip ad
 export HUB_CONNECT_IP=`ifconfig vboxnet0 | grep inet | awk '{ print $2; }' | sed 's/\/.*$//'`
 ```
 
-## Launching the notebook server
+## Launching the Notebook Server
 
 What the Spawner does is create a process that runs a [Jupyter Notebook](https://github.com/jupyter/notebook) server. To enable this JupyterHub creates a class `SinglueUserNotebookApp(NotebookApp)` found [here](https://github.com/jupyterhub/jupyterhub/blob/master/jupyterhub/singleuser.py) subclassing the Jupyter Notebook `NotebookApp` found [here](https://github.com/jupyter/notebook/blob/master/notebook/notebookapp.py).
 
