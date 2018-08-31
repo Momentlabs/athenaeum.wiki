@@ -2,15 +2,135 @@
 
 ## References, Inspiration and Heavy Lifting
 
-
 * [Jupyterhub](https://github.com/jupyterhub/jupyterhub) 
 * [Zero to JupyterHub](https://zero-to-jupyterhub.readthedocs.io/en/latest/) project ([repo](https://github.com/jupyterhub/zero-to-jupyterhub-k8s))
 * [KubeSpawner](https://github.com/jupyterhub/kubespawner) 
 
 ## Service Discovery
 
+There are a number of processes that make up a JupyterHub installation. At least there are the Hub, the Proxy, and the Single User Notebook (SUN). The ip and port addresses these services run at depend on how the installation is configured. In order to function, the Proxy and the SUN need to know the IP and Port of the Hub, the Hub needs to know the IP and Port of the Proxy, and the Hub and Proxy need to know where each SUN is. 
+
+Since the Hub is responsible for spinning up the SUN through the Spawner and the Hub informs the Proxy how to route to a SUN, SUN discovery is managed internally by JupyterHub. 
+
+The Proxy and Hub however are managed by configuration which is set statically at Hub startup (and Proxy startup, if managed separately from the Hub). This implies that if Hub or Proxy addresses change then either the Hub restarts or the system ensures that the configuration parameters are set such that they survive the change (e.g. DNS lookup). 
+
+The relevant configuration variables are below, note they've undergone some changes over releases. 
+
+|Config                                |Default  |Description |
+|--|--|--|
+c.JupyterHub.bind_url                  | Unicode(http://:8000) |The address the Proxy _binds_ to |
+c.JupyterHub.ip                        | Unicode('') | Public facing ip the Proxy _binds_ to |
+c.JupyterHub.port                      | Int(8000)   | Public facing port the Proxy _binds_ to |
+c.JupyterHub.hub_bind_url              | Unicode('') |The internal URL where the Hub binds_ to |
+c.JupyterHub.hub_ip                    | Unicode('127.0.0.1')| The ip address the Hub  _binds_ to |
+c.JupyterHub.hub_port                  | Int(8081) | The port the Hub uses to _bind_ |
+c.JupyterHub.hub_connect_url           | Unicode('') | The URL for Proxy/Spawner/SUN/Services to connect to the hub |
+c.JupyterHub.hub_connect_ip            | Unicode('') |The internal IP for Proxy/Spawner/SUN/Services to connect to the hub |
+c.ConfigureableHTTPProxy.api_url       | Unicode('127.0.0.1:8001') | The ip (or hostname of the proxy's API endpoint |
+
+These are _deprecated_ configuration parameters.
+
+|Config                                           |Default       |Description |
+|--|--|--|
+c.JupyterHub.hub_connect_port                     | Int(0)       | Deprecated use hub_connect_url |
+Spawner/Proxy/SUN/Services will use this.|
+c.JupyterHub.proxy_api_ip                         | Unicode ('') | Use ConfigurableHTTPProxy.api_url |
+c.JupyterHub.proxy_api_port                       | Int(0)       | Use ConfigurableHTTPProxy.api_url |
+
+A couple of things should become apparent here. 
+
+1. There is a move to provide general URL's rather than IP port pairs.
+2. There is an important distinction between the address that the service (Proxy, Hub, SUN) binds and where others should go looking for it. 
+
+This last point provides an indirection that's used for Service Discovery. I expect the first point hints at this as well. 
+
+### Kubernetes Service
+
+There are three popular ways to do Service Discovery in Kubernetes. Two involve using the [Service resource](https://kubernetes.io/docs/concepts/services-networking/service/).
+The third, which requires that the application be Kubernetes aware involves the Kubernetes `Endpoints` - actually `Endpoints` are down there anyway, `Service` is an abstraction that uses them.
+
+The `Service` resource is essentially an object that exposes an IP address, selects Pods using a selector in the usual way and maps ports from a Pod to the exposed IP address. Of course you can determine a mapping between the PODs port and a different arbitrary port on the Service. There are a number of interesting other things you can do with Services (use names instead of port numbers, attach `Endpoints` to a Service rather than use a Pod Selector). But for the JupyterHub case the above is about right.
+
+The default way `Service` works (and the way we will use it here) is to map an _internal_ ip address for the cluster - the `ClusterIP` and routes traffic to pods that have been selected (via the selector) by the service. The routing choices depend on the implementation and configuration, but if there is only one pod it's pretty straight forward.
+
+From a service discovery perspective the value is that the service can be reached from the relatively durable and stable IP/Port address provided by the `Service` as the Pods come and go. The application only needs to discovery the `Service` address at startup. 
+
+### Environment Variable Service Discovery
+
+To facilitate Service Discovery Kubernetes politely adds a set of environment variables for each active `Service` to a `Pod` when it is started. The two ones we'll concern ourselves with here are:
+
+```
+{ServiceName}_SERVICE_HOST
+{ServiceName_SERVICE_PORT
+```
+Providing the the IP address and the Port respectively from the `Service` resource.
+
+This is what the Zero To JupyterHub project uses.
+
+Services for the relevant Hub and Proxy points are created and the Environment variables are read at startup time directly in the configuration file.
+
+```Python
+import os
+c.JupyterHub.hub_connect_ip = os.environ["HUB_SERVICE_HOST"]
+c.JupyterHub.hub_connect_port = os.environ["HUB_SERVICE_PORT"]
+```
+
+and similarly for the Proxy.
+
+> _This only works if the Service is created before the Pod._
+
+So long as the `Service` object is created before any `Pod` that needs it, the `Pod` will have the appropriate environment variables available for use. Of course, if the `Service` hasn't been created, then there are no environment variables to insert.
+
+In the Zero to JupyterHub case this is not an issue. It's not clear if Helm manages this explicitly or if the timing associated with the deploy is such that it just works, but it does work.
+
+### Cluster DNS
+
+An option Kubernetes add on is a cluster DNS server. The DNS server watches for new `Services` and creates DNS records for each. This allows Pods to do name resolution via DNS. 
+
+Records are created as referenced by their namespace. So, in the `"jupyterhub-production"` name space the `hub` service would appear as: `hub.jupyterhub-production`.
+
+In addition there is support for DNS SRV (service) records for named ports. This if you named your ports in the `Pods` and `Service` resources, you can refer to them in the DNS lookup. In this case, presuming a port name of `http` with protocol `TCP` a query for `"_http._tcp.hub.jupyterhub-production" should resolve to the right port number. 
+
+It remains to be tested by it would seem reasonable that this could be leveraged in Jupyterhub.
+
+> There is no ordering issue here. The DNS name is durable and once the service is available 
+> will resolve as needed.
+
+### Notes and Caveats
+
+#### Basic Configuration
+
+Putting all of the above together we have for the networking and service discovery configuration something like this:
+
+```Python
+import os
+
+# Bind to all interfaces.
+c.JupyterHub.hub_ip = "0.0.0.0"
+# c.JupyterHub.hub_port defaults to 8000
+
+c.JupyterHub.hub_connect_ip = os.environ["HUB_SERVICE_HOST"]
+c.JupyterHub.hub_connect_port = os.environ["HUB_SERVICE_PORT"]
+c.KubeSpawner.hub_connect_ip = os.environ["HUB_SERVICE_HOST"]
+c.KubeSpawner.hub_connect_port = os.environ["HUB_SERVICE_PORT"]
+```
+
+Which should probably be changed to:
+
+```Python
+import os
+c.JupyterHub.hub_bind_url="0.0.0.0:8000"
+
+hub_connect_url = "{}:{}".format(os.environ["HUB_SERVICE_HOST"],os.environ["HUB_SERVICE_PORT"]
+c.JupyterHub.hub_connect_url = hub_connect_url
+c.KubeSpawner.hub_connect_url = hub_connect_url
+```
+
+TODO: ADD THE Proxy.
+
 
 ## KubeSpawner
+
 [KubeSpawner](https://github.com/jupyterhub/kubespawner) is a [Jupyterhub](https://github.com/jupyterhub/jupyterhub) [Spawner](https://github.com/jupyterhub/jupyterhub/blob/master/jupyterhub/spawner.py) designed to spawn single-user-notebooks (SUNs) into a kubernetes cluster. It's used by the magnificent [Zero to JupyterHub](https://zero-to-jupyterhub.readthedocs.io/en/latest/) project ([repo](https://github.com/jupyterhub/zero-to-jupyterhub-k8s)).
 
 KubeSpawner introduces it's own set of configuration parameters, which are documented [here](https://jupyterhub-kubespawner.readthedocs.io/en/stable/spawner.html#module-kubespawner.spawner).
@@ -91,13 +211,13 @@ The first thing that `KubeSpawner.start()` does is check configuration `config c
 
 There are a number of configurations that are relevant to the pvc creation
 
-|Config|Type|Description|Default|Sample|
+|Config                                |Type          |Description                                         |Default|Sample|
 |--|--|--|--|--|
-c.KubeSpawner.user_storage_pvc_ensure|Boolean|describes wether or not to check and create if missing a pvc|False|True|
-c.KubeSpawner.pvc_name_template|Unicode|'claim-{username}{servername}'|'notebook-{username}'|
-c.KubeSpawner.user_storage_capacity|Unicode|How much storage to ask for in the PVC|None|10Gi|
-c.KubeSpawner.user_storage_class|Unicode|What kind of storage to use, often provider dependent|None||
-c.KubeSpawner.user_storage_access_modes|List[Unicode]|Kubernetes storage access modes|None|ReadWriteOnce|
+c.KubeSpawner.user_storage_pvc_ensure  |Boolean       |Wether or not to check a pvc if one's not there      |False |True|
+c.KubeSpawner.pvc_name_template        |Unicode       |What to call the pvc (template with substituion      |'claim-{username}{servername}'|'notebook-{username}'|
+c.KubeSpawner.user_storage_capacity    |Unicode       |How much storage to ask for in the PVC               |None|10Gi|
+c.KubeSpawner.user_storage_class       |Unicode       |What kind of storage to use, often provider dependent|None||
+c.KubeSpawner.user_storage_access_modes|List[Unicode] |Kubernetes storage access modes                      |None | ReadWriteOnce |
 
 #### Pod manifest
 
