@@ -61,7 +61,7 @@ To facilitate Service Discovery Kubernetes politely adds a set of environment va
 
 ```
 {ServiceName}_SERVICE_HOST
-{ServiceName_SERVICE_PORT
+{ServiceName}_SERVICE_PORT
 ```
 Providing the the IP address and the Port respectively from the `Service` resource.
 
