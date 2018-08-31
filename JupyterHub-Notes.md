@@ -85,7 +85,7 @@ In the Zero to JupyterHub case this is not an issue. It's not clear if Helm mana
 
 ### Cluster DNS
 
-An option Kubernetes add on is a cluster DNS server. The DNS server watches for new `Services` and creates DNS records for each. This allows Pods to do name resolution via DNS. 
+An optional Kubernetes add on is a cluster DNS server. The DNS server watches for new `Services` and creates DNS records for each. This allows Pods to do name resolution and so Service Discovery through DNS.
 
 Records are created as referenced by their namespace. So, in the `"jupyterhub-production"` name space the `hub` service would appear as: `hub.jupyterhub-production`.
 
