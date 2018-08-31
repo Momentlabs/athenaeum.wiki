@@ -21,9 +21,9 @@ The relevant configuration variables are below, note they've undergone some chan
 c.JupyterHub.bind_url                  | Unicode(http://:8000) |The address the Proxy _binds_ to |
 c.JupyterHub.ip                        | Unicode('') | Public facing ip the Proxy _binds_ to |
 c.JupyterHub.port                      | Int(8000)   | Public facing port the Proxy _binds_ to |
-c.JupyterHub.hub_bind_url              | Unicode('') |The internal URL where the Hub binds_ to |
+c.JupyterHub.hub_bind_url              | Unicode('') |The internal URL where the Hub _binds_ to |
 c.JupyterHub.hub_ip                    | Unicode('127.0.0.1')| The ip address the Hub  _binds_ to |
-c.JupyterHub.hub_port                  | Int(8081) | The port the Hub uses to _bind_ |
+c.JupyterHub.hub_port                  | Int(8081) | The port the Hub _binds_ to|
 c.JupyterHub.hub_connect_url           | Unicode('') | The URL for Proxy/Spawner/SUN/Services to connect to the hub |
 c.JupyterHub.hub_connect_ip            | Unicode('') |The internal IP for Proxy/Spawner/SUN/Services to connect to the hub |
 c.ConfigureableHTTPProxy.api_url       | Unicode('127.0.0.1:8001') | The ip (or hostname of the proxy's API endpoint |
