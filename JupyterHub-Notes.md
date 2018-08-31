@@ -30,11 +30,11 @@ c.ConfigureableHTTPProxy.api_url       | Unicode('127.0.0.1:8001') | The ip (or 
 
 These are _deprecated_ configuration parameters.
 
-|Config                                           |Default       |Description |
+|Config                                           |Default       |Use Instead |
 |--|--|--|
-c.JupyterHub.hub_connect_port                     | Int(0)       | Deprecated use hub_connect_url |
-c.JupyterHub.proxy_api_ip                         | Unicode ('') | Use ConfigurableHTTPProxy.api_url |
-c.JupyterHub.proxy_api_port                       | Int(0)       | Use ConfigurableHTTPProxy.api_url |
+c.JupyterHub.hub_connect_port                     | Int(0)       | c.JupyterHub.hub_connect_url |
+c.JupyterHub.proxy_api_ip                         | Unicode ('') | c.ConfigurableHTTPProxy.api_url |
+c.JupyterHub.proxy_api_port                       | Int(0)       | c/ConfigurableHTTPProxy.api_url |
 
 A couple of things should become apparent here. 
 
