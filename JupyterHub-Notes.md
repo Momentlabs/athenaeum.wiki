@@ -33,7 +33,6 @@ These are _deprecated_ configuration parameters.
 |Config                                           |Default       |Description |
 |--|--|--|
 c.JupyterHub.hub_connect_port                     | Int(0)       | Deprecated use hub_connect_url |
-Spawner/Proxy/SUN/Services will use this.|
 c.JupyterHub.proxy_api_ip                         | Unicode ('') | Use ConfigurableHTTPProxy.api_url |
 c.JupyterHub.proxy_api_port                       | Int(0)       | Use ConfigurableHTTPProxy.api_url |
 
