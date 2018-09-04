@@ -6,6 +6,104 @@
 * [Zero to JupyterHub](https://zero-to-jupyterhub.readthedocs.io/en/latest/) project ([repo](https://github.com/jupyterhub/zero-to-jupyterhub-k8s))
 * [KubeSpawner](https://github.com/jupyterhub/kubespawner) 
 
+## Configuration
+
+### Dynamic Configuration, Helm and ConfigMaps
+
+#### Service Configuration
+
+This is about telling JupyterHub and KubeSpawner what URL to use to get access to the Hub _internally_. 
+Service Discovery is through Kubernetes service environment variables. Given that `KubeSpawner` is a Kubernetes aware application it might make more sense for the Kubernetes to either use dns or and endpoint, but that is for something later. While `KubeSpawner` has configuration for `hub_connect_host` and `hub_connect_port`, it doesn't have a `hub_connect_url`. It appears that JupyterHub passes down `hub_connect`  configuration to `KubeSpawner` so it's only necessary to set the `JupyterHub` variables.
+
+1. Delivering the environment variables names, derived from the service name to `jupyterhub_config.py` through to JupyterHub itself. 
+2. Creating a service name from the various deploy/update time variables used by Helm.
+
+In the first case, we create a `ConfigMap` that drops a yaml file into /etc/athenaeum/config.yaml. This is read in  by `jupyterhub_config.py` and converted to a python dictionary which is then referenced by the rest of the `jupyterhhub_config.py` file at JupyterHub start up.
+
+##### templates/hub/configmap.yaml
+
+Here, the yaml configuration is supplied as a string that is put into the single config variable. This allows it to be stored as a file as opposed to individual configuration variables.
+
+```yaml
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: hub-configmap
+  labels:
+    app: athenaeum
+data:
+  config: |-
+    hub:
+      service_name: "KUBE_SPAWN_ATHENAEUM"
+      uid: {{ .Values.hub.uid }}
+      gsGid: {{ .Values.hub.fsGid }}
+```
+
+##### templates/hub/deployment.yaml
+
+In the deployment define the volume from the `ConfigMap` specifying the single key, `config`, and mapping it to a path value that will be mounted, `config.yaml`, and then mounting that volume at `/etc/athenaeum`.
+
+```yaml
+apiVersion: apps/v1beta2
+kind: Deployment
+metadata:
+  name: {{ include "athenaeum.fullname" . }}
+  labels:
+    {{- include "athenaeum.labels" . | nindent 4}}
+  spec:
+    template:
+      spec:
+        volumes:
+          - name: hub-config
+            configMap:
+              name: hub-configmap
+              items:
+              - key: config
+                path: config.yaml
+        containers:
+          volumeMounts:
+          - mountPath: /etc/athenaeum/
+            name: hub-config
+```
+
+##### Jupyterhub Config
+
+Then finally, in `jupyterhub_config.py` the `ConfigMap` generated yaml file is read in from `/etc/athenaeum/config.yaml` which is converted to a python dict and then the service name is referenced from that dict as `config.hub.service_name`.
+
+This is a sketch. There is a bit more error checking involved. 
+
+This does bring up a more general point, by configuring the `ConfigMap` with a single configuration variable and as string of a yaml file, you have to manage with potentially missing configuraiton in the yaml file. If each value was mapped to a single configuration variable in the `ConfigMap` the file system would tell you if the value was there or not when you were reading it in. The Z2H implementation makes use of this with functions that provide a default value if the file with the variable in it isn't there. Clearly you can build similar logic around the dict, and python has the `key in dict` syntax for dealing with this. The real point is that missing configuration values should be considered and dealt with somehow. Which, in many cases works fine as you probably want a panic if the configuration is bad.
+
+```python
+import os
+import yaml
+
+# ...
+
+config_path = '/etc/athenaeum/config.yaml'
+config = dict()
+with open(config_path) as f:
+  config = yaml.safe_load(f)
+
+def pod_service_vars(service_name):
+  n = name.upper()
+  return ("{}_SERVICE_HOST".format(n), "{}_SERVICE_PORT".format(n))
+
+def get_env(env_key):
+  return os.environ[key] if key in os.environ else None
+
+(host_env, port_env) = pod_service_vars(config.hub.service_name)
+hub_service_host = get_env(host_env)
+hub_service_port = get_env(port_env)
+hub_service_url = "http://{}:{}".format(hub_service_host, hub_service_port)
+if hub_service_host and hub_service_port:
+  c.JupyterHub.hub_connect_url = hub_service_url
+```
+
+For the second case, the service will be composed of the name of the service (e.g. hub or proxy) and the Helm `.Release`. Note there needs to be additional configuration to handle the situation where you want JupyterHub to fire up the proxy processes itself, as opposed to a separate proxy `Deployment`.
+
+
+
 ## Service Discovery
 
 There are a number of processes that make up a JupyterHub installation. At least there are the Hub, the Proxy, and the Single User Notebook (SUN). The ip and port addresses these services run at depend on how the installation is configured. In order to function, the Proxy and the SUN need to know the IP and Port of the Hub, the Hub needs to know the IP and Port of the Proxy, and the Hub and Proxy need to know where each SUN is. 
