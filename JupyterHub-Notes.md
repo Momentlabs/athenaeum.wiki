@@ -8,7 +8,54 @@
 
 ## Configuration
 
+> THIS ALL NEEDS TO BE EDITED. ITS GOT MOST OF THE INFROMATION BUT IT NEEDS RESTRUCTURING TO MAKE MORE CLEAR
+> AND CLEANING TO GET IT RIGHT
+
 ### Dynamic Configuration, Helm and ConfigMaps
+
+#### values.yaml
+
+```yaml
+hub:
+...
+  service:      
+    # This is left blank for the default case (get the name from the file system and Release)
+    # Otherwise use it and it will set eveything else needed downstream.
+    name:
+```
+
+#### templates/_helpers.tpl
+
+```
+
+
+```
+
+#### templates/hub/service.yml
+
+```yaml
+
+...
+metadata:
+  name: {{ template 'athenaeum.fullname' . }}
+
+spec:
+  type: {{ .Values.hub.service.type }}
+  ports: 
+    - port: 8081
+      targetPort: 8081
+      protocol: TCP
+```
+
+
+#### images/athenaeum_hub/jupyterhub_config.py
+
+```python
+...
+(host_env, port_env) = pod_services_vars(config.hub.serviec_name)
+...
+```
+
 
 #### Service Configuration
 
@@ -34,7 +81,7 @@ metadata:
 data:
   config: |-
     hub:
-      service_name: "KUBE_SPAWN_ATHENAEUM"
+      service_name: {{ .Values.hub.service.name }}
       uid: {{ .Values.hub.uid }}
       gsGid: {{ .Values.hub.fsGid }}
 ```
@@ -68,22 +115,23 @@ metadata:
 
 ##### Jupyterhub Config
 
-Then finally, in `jupyterhub_config.py` the `ConfigMap` generated yaml file is read in from `/etc/athenaeum/config.yaml` which is converted to a python dict and then the service name is referenced from that dict as `config.hub.service_name`.
+Then finally, in `jupyterhub_config.py` the `ConfigMap` generated yaml file is read in from `/etc/athenaeum/config.yaml` which is converted to a python object and then the service name is referenced from that object as `config.hub.service_name`.
 
-This is a sketch. There is a bit more error checking involved. 
+> In the end, in order to get the attribute syntax we want `config.hub.service_name` we have to take the `dictionary` or `list` returned by `yaml.safe_load(stream)` and create an object with the appropriate attributes. We also take the opportunity to add an attribute syntax to lists `list.l0` for `list[0]`.
 
-This does bring up a more general point, by configuring the `ConfigMap` with a single configuration variable and as string of a yaml file, you have to manage with potentially missing configuraiton in the yaml file. If each value was mapped to a single configuration variable in the `ConfigMap` the file system would tell you if the value was there or not when you were reading it in. The Z2H implementation makes use of this with functions that provide a default value if the file with the variable in it isn't there. Clearly you can build similar logic around the dict, and python has the `key in dict` syntax for dealing with this. The real point is that missing configuration values should be considered and dealt with somehow. Which, in many cases works fine as you probably want a panic if the configuration is bad.
+This also suggets a more general concern. By configuring the `ConfigMap` with a single configuration variable and as string of yaml, you have to manage the potentially missing configuraiton in the yaml file. If each value was mapped to a single configuration variable in the `ConfigMap` the file system would tell you if the value was there or not when you were reading it in. The Z2H implementation makes use of this with functions that provide a default value if the file with the variable in it isn't there. Clearly you can build similar logic around the dict, and python has the `key in dict` syntax for dealing with this. The real point is that missing configuration values should be considered and dealt with somehow. Which, in many cases works fine as you probably want a panic if the configuration is bad.
+
+Below is a sketch, there is more error checking and definition involved in the real thing.
 
 ```python
 import os
 import yaml
 
-# ...
+# ... Define the ObjectDictionary and associated ObjectList.
 
 config_path = '/etc/athenaeum/config.yaml'
-config = dict()
 with open(config_path) as f:
-  config = yaml.safe_load(f)
+  config = ObjectDictionary(yaml.safe_load(f))
 
 def pod_service_vars(service_name):
   n = name.upper()
@@ -101,7 +149,6 @@ if hub_service_host and hub_service_port:
 ```
 
 For the second case, the service will be composed of the name of the service (e.g. hub or proxy) and the Helm `.Release`. Note there needs to be additional configuration to handle the situation where you want JupyterHub to fire up the proxy processes itself, as opposed to a separate proxy `Deployment`.
-
 
 
 ## Service Discovery
