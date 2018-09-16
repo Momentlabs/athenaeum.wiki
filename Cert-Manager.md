@@ -30,5 +30,20 @@ The spec for a certificate may reference an [ACME](https://en.wikipedia.org/wiki
 * An `Issuer` is scoped to a single namespace. Useful in a multi-tenant cluster where multiple independent parties are operating.
 * A `ClusterIssuer` is scoped to the entire cluster. Useful to expose a cluster-wide mechanism for getting TLS certs from say, Let's Encrypt. You can create certs for different environments (e.g. production and staging).
 
+## Ingress Controllers
+
+It appears that the default ingress controller on GKE is problematic
+
+* [Ingress on GKE creates HTTP Loadnalavnmer, but instances are marked as unhealthy](https://github.com/kubernetes/kubernetes/issues/20555)
+* [Slow response times using default Ingress on GKE](https://groups.google.com/forum/#!topic/kubernetes-users/omg-b8_FcBM)
+* [Long time-to-first-byte](https://github.com/kubernetes/ingress-gce/issues/245)
+
+Google doesn't seem to want to deal with this or something _and_ this is the [recommended](https://cloud.google.com/kubernetes-engine/docs/tutorials/http-balancer) way to do HTTP(S) load balancing on GKE.
+
+Instructions for this controller are found [here](https://github.com/kubernetes/kubernetes/tree/master/cluster/addons/cluster-loadbalancing/glbc#prerequisites)
+
+The alternative and what I believe the Z2JH guys do is deploy the [ingress-nginx controller](https://github.com/kubernetes/ingress-nginx). There is a tutorial on this [here](https://cloud.google.com/community/tutorials/nginx-ingress-gke).
+
+
 
 
