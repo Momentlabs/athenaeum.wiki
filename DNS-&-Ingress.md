@@ -68,11 +68,51 @@ Replicating most of the above with CerManger should be pretty straight forward
 
 * Create a Certificate with CertManager that putting key/cert in a secret.
   * Specify the `Secret` name.
+
+```yaml
+apiVersion: certmanager.k8s.io/v1alpha1
+kind: Certificate
+metadata:
+    name: notebooks.staging.athenaeumnb.com
+    namespace: default
+spec: 
+    secretName: staging-athenaeumnb-com-tls
+    issuerRef:
+        name: letsencrypt-production
+        kind: Issuer
+    commonName: notebooks.staging.athenaeumnb.com
+    dnsNames:
+    - notebooks.staging.athenaeumnb.com
+    acme:
+        config:
+        - http01:
+            ingressClass: nginx
+          domains:
+          - notebooks.staging.athenaeumnb.com
+```
+
 * Create a `Service` <name-release>-proxy
   * Type: ClusterIP
   * port: 80
   * targetPort: 8000
   * select: <proxy-service-name> + usual default labels.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "athenaeum.proxy.service.name" . }}
+  labels:
+    {{- include "athenaeum.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP
+  selector:
+    {{- include "athenaeum.service.selector" . | nindent 4 }}
+```
 * Create an `Ingress`
   * serviceName: <name-release>-proxy
   * servicePort: 80
@@ -81,7 +121,26 @@ Replicating most of the above with CerManger should be pretty straight forward
   * annotations:  kubernetes.io/ingress.class: nginx
 
 ```yaml
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata: 
+  name: {{ "%s-ingress" (include "athenaeum.proxy.service.name" .)) }}
+  annotations:
+    kubernetes.io/ingress.class: nginx
+spec:
+  tls:
+    - secretName: staging-athenaeumnb-com-tls
+  rules:  
+    - host: notebooks.staging.athenaeumnb.com
+      http:
+        paths:
+        - path: "/"
+          backend:
+            serviceName: {{ include "athenaeum.proxy.servivce.name" . }}
+            servicePort: 80
 ```
+
+
 It seems that using CertManager you should be able to implement the manual case above, and move all Cert handling to CertManager manager with CertManager creating the secret that you can use as in the manual case and make the whole damn thing more efficient, and likely more performant. Removing one level of nginx has got to be a good idea.
 
 Of course the root of all evil is preventative optimization before data has been collected.
