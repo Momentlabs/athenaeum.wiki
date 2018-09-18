@@ -70,13 +70,18 @@ Replicating most of the above with CerManger should be pretty straight forward
   * Specify the `Secret` name.
 * Create a `Service` <name-release>-proxy
   * Type: ClusterIP
-  * port 80
-  * select: <proxy-service-name>
-  p
+  * port: 80
+  * targetPort: 8000
+  * select: <proxy-service-name> + usual default labels.
 * Create an `Ingress`
   * serviceName: <name-release>-proxy
-* Point the ingress to the 8000 port of chp. The ingress controller will do much of the above by itself.
+  * servicePort: 80
+  * port:http
+  * path: /
+  * annotations:  kubernetes.io/ingress.class: nginx
 
+```yaml
+```
 It seems that using CertManager you should be able to implement the manual case above, and move all Cert handling to CertManager manager with CertManager creating the secret that you can use as in the manual case and make the whole damn thing more efficient, and likely more performant. Removing one level of nginx has got to be a good idea.
 
 Of course the root of all evil is preventative optimization before data has been collected.
