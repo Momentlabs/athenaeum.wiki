@@ -53,7 +53,7 @@ The Zero-to-JupyterHub implementation has a lot of bells and whistles configurat
 
 So, in the LetsEncrypt case it looks like
 
-* `proxy-public` A publicly facing LoadBalancer `Service` is set up pointing to the deployment `autohttps:80/443`. The LoadBalancer service on GKE sets up a Google CLoud L7 load balancer (nginx?)
+* `proxy-public` A publicly facing LoadBalancer `Service` is set up pointing to the deployment `autohttps:80/443`. The LoadBalancer service on GKE sets up a Google CLoud L4 load balancer (nginx?)
 * `authttps` The load balancer routed to an Nginx container and load balancer (the ingress-controller) which looks to be TLS terminated by key/certs that KubeLego provides/got from Let's Ecnrypt and is listening on 80/443.
 * `jupyterhub-internal` The internal ingress configures the Nginx load balancer to forward to the service `proxy-http:8000`
 * `proxy-http` is a ClusterIP to the `proxy` deployment at port 8000.
@@ -67,7 +67,14 @@ In the manual HTTPS case
 Replicating most of the above with CerManger should be pretty straight forward
 
 * Create a Certificate with CertManager that putting key/cert in a secret.
-* Create an ingress wit TLS termination referencing the nginx-ingress controller set up with Helm.
+  * Specify the `Secret` name.
+* Create a `Service` <name-release>-proxy
+  * Type: ClusterIP
+  * port 80
+  * select: <proxy-service-name>
+  p
+* Create an `Ingress`
+  * serviceName: <name-release>-proxy
 * Point the ingress to the 8000 port of chp. The ingress controller will do much of the above by itself.
 
 It seems that using CertManager you should be able to implement the manual case above, and move all Cert handling to CertManager manager with CertManager creating the secret that you can use as in the manual case and make the whole damn thing more efficient, and likely more performant. Removing one level of nginx has got to be a good idea.
