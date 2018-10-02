@@ -93,7 +93,46 @@ Look at Helm
 * ```helm version``` This should give you version for both local and on the server.
 * ```helm list``` This will come up empty - as it should. If it doesn't error that means it's working.
 
-At this point the cluster is ready for use.
+At this point, the cluster is ready for use, except it doesn't do HTTPS termination.
+
+### Ingress and HTTPS Certification
+
+We are using the `nginx-ingress controler` for HTTPS termination and the `CertManager` configured for Let's Encrypt to provide and manage TLS certs. Set up for this is not currently baked into the terraform configuration so is done by hand. Fortunately it's quite easy.
+
+1. Install the nginx-ingres controller onto the cluster using helm:
+```bash
+$ helm install --name nginx-ingress stable/nginx-ingress --set rbac.create=true
+```
+2. Install the CertManager controller onto the cluster using helm:
+```bash
+$ helm install \
+    --name cert-manager \
+    --namespace kube-system \
+    stable/cert-manager
+```
+3. Install a CertManager `Issuer` configured for Let's Encrypt into the cluster.
+```bash
+kubectl create -f issuer-le-production.yaml
+```
+
+The `Issuer` configuration looks like:
+
+```yaml
+apiVersion: certmanager.k8s.io/v1alpha1
+kind: Issuer
+metadata:
+    name: letsencrypt-production
+    namespace: default
+spec:
+    acme:
+        server: https://acme-v02.api.letsencrypt.org/directory
+        email: operations@momentlabs.io
+        privateKeySecretRef:
+            name: letsencrypt-production
+        http01: {}
+```
+At this point certificates can be created as described in the CertManager documentation ([docs](https://cert-manager.readthedocs.io/en/latest/index.html), [GitHub](https://github.com/jetstack/cert-manager/blob/release-0.5/docs/index.rst)). Also, have a look at the [CertManager overview](https://github.com/Momentlabs/athenaeum/wiki/Cert-Manager) for some instructions on how we're using it. Also, the 
+current Athenaeum helm chart describes what we do here.
 
 # Images
 We're using the Google Cloud Build infrastructure for build and as much CDI as we can reasonably get out of it - no reason that I can see at this point that it we don't do most of it from this.
