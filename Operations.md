@@ -95,7 +95,7 @@ Look at Helm
 
 At this point, the cluster is ready for use, except it doesn't do HTTPS termination.
 
-### Ingress and HTTPS Certification
+### Ingress and HTTPS Termination
 
 We are using the `nginx-ingress controler` for HTTPS termination and the `CertManager` configured for Let's Encrypt to provide and manage TLS certs. Set up for this is not currently baked into the terraform configuration so is done by hand. Fortunately it's quite easy.
 
