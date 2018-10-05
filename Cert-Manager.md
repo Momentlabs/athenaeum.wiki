@@ -109,6 +109,12 @@ CertManager ([docs](https://cert-manager.readthedocs.io/en/latest/index.html), [
 To make this work we do the following things
 
 1. Install CertManager with Helm (we can revisit latter if we want to do this ourselves).
+```bash
+$ helm install \
+    --name cert-manager \
+    --namespace kube-system \
+    stable/cert-manager
+```
 2. Create an Issuer that points to Let's Encrypt's server and provide it with our account email address. 
    1. In practice we create two Issuers
       1. A staging `Issuer` that allows us to bang on Let's Encrypt until we get it right, this points to the [staging](v) [API v2 endpoint](https://letsencrypt.org/docs/acme-protocol-updates/). This will generate certs that are issued by a Root Certificate that is **not present** in browser/client trust stores. So when you use this the browser will fail to validate it.
