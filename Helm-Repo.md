@@ -41,9 +41,35 @@ Stil in the repo directory
 ```bash
 $ helm repo index .
 ```
+This will create a file: `index.yaml`, which looks like:
+```yaml
+apiVersion: v1
+entries:
+  athenaeum:
+  - apiVersion: v1
+    appVersion: "1.0"
+    created: 2018-10-05T15:19:09.40819704-07:00
+    description: Athenaeum core platform
+    digest: 2b9a98f2d554f7409f66f9b2c7b6e845037e6d1b88bd2c8aa224dfa16b575845
+    name: athenaeum
+    urls:
+    - athenaeum-0.0.2.tgz
+    version: 0.0.2
+  - apiVersion: v1
+    appVersion: "1.0"
+    created: 2018-10-05T15:19:09.407333338-07:00
+    description: Athenaeum core platform
+    digest: 8f963dc56941ecf579c552058b6a8266f82421d2e93ba59fb49d459f99fb2dd9
+    name: athenaeum
+    urls:
+    - athenaeum-0.0.1.tgz
+    version: 0.0.1
+generated: 2018-10-05T15:19:09.400938761-07:00
+```
 
 ### Commit and push the results
-As you would execpt
+
+As you would expect:
 
 ```bash 
 $ git add .
