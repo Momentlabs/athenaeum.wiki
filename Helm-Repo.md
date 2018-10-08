@@ -105,6 +105,19 @@ Then you are free to us it:
 ```bash
 $ helm install --name staging athenaeum/athenaeum
 ```
+## Development, Staging, Production
+
+Two repo's are currently in use from the same github tree, leveraging different branches.: `staging` and `master`.
+The are available at:
+
+|Environment | branch  | raw url for helm access |
+|------------|---------|-------------------------|
+| staging    | staging | https://raw.githubusercontent.com/Momentlabs/helm-repo/staging
+| production | master  | https://raw.githubusercontent.com/Momentlabs/helm-repo/master
+
+Developer workflow tends to reference one on of these as appropriate. In the case of development on the helm deployment code itself, then a local copy is referenced until testing starts to leverage the staging environment.
+
+
 
 
 
