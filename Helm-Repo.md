@@ -1,123 +1,89 @@
 ## Overview
 
-We're keeping our own Helm repo for getting access to the Chart(s) for deployment. 
+We're keeping our own Helm repo to provide access to the Chart(s) for deployment. 
 This document describes the pieces and procedures.
 
 A helm repo is really just a collection of gzipped tar files with an index.yaml file that has meta-data about the files: version, dates, description etc.
 
-Any web server can serve these up. For the moment we're using a publicly accessible git repo for this. It could just as easily be an S3 bucket, of similar on Google. This serves for now.
+Any web server can serve these up. After fooling around with just using github for this, we ended up hosting in a Google Cloud Storage bucket. The updates with GCP Cloud Build, but updates could just easily happen via the command line.
 
-To update the repo with a new version of a chart (details father down):
+The basics for updating and using a Helm repo are:
 
-0. Clone the Helm repo git repository.
-1. Create a package of the current Chart version in the root of the git repository.
-2. Create an index file which includes the new Chart version
-3. Commit the new Chart version and the updated index.
-4. Push the update to the git repo.
+1. Create a package of the chart version you want. `helm package`
+2. Get the current index file from the target Helm repo.
+3. Update the current index with the new chart - merging the new chart/version in. `helm repo index --merge`
+4. Put the new index and the chart into the repo (web server).
+5. Tell helm about your repo (which it remembers) so you can use it. `helm repo add`
 
-To use the repo it needs to be added to your list of Helm repos via the helm command line.
+We are going to run two repos, a staging repo and a production repo. For convenience we will name them the same except the suffixes will be the name of the relevant git branch: staging = staging, production = master.
 
-```bash
-helm repo add Athenaeum https://raw.githubusercontent.com/Momentlabs/helm-repo/master
-```
+Here are the repo buckets:
 
-## Creating a new Helm repo and updating it.
+Bucket                       | Environment    | Git Branch |
+-----------------------------|----------------|------------|
+gs://momentlabs-helm-master  | Production     | master     |
+gs://momentlabs-helm-staging | Staging        | staging    |
 
-We're starting from a GitHub repo called `athenaeum-repo` and a local clone, also called athenaeum-repo, of it in the master branch. For all intents and purposes, this is your Helm repo.
+The update process is:
 
-### Create a package of the chart in the Git repo directory
+1. Copy the repo index file from the repo to the local file system.
+2. Run `helm package` to create the chart artifact. It's a .tgz file.
+3. Run `helm index --merge index.yaml .` to merge the current (possibly set) of .tgz files into the index.
+4. Put the *.tgx file and the index.yaml file up into the bucket.
 
-```bash
-$ cd athenaeum-repo
-$ helm package <path_to_repo>
-```
-This creates a file like: `athenaeum-0.0.2.tgz`
+Here is a `cloudbuild.yaml` file that does this. 
 
-### Create an index 
-
-There are two choices here, assuming that your GitHub repo is a mirror of the actual Helm repo as we are, we can simply re-create the index directly with Helm. Helm provides for an ability to merge the results of it's index operation with an existing Index, which would come in handy if you're uploading only the new chart version to an existing Heml repo. 
-
-Stil in the repo directory
-```bash
-$ helm repo index .
-```
-This will create a file: `index.yaml`, which looks like:
 ```yaml
-apiVersion: v1
-entries:
-  athenaeum:
-  - apiVersion: v1
-    appVersion: "1.0"
-    created: 2018-10-05T15:19:09.40819704-07:00
-    description: Athenaeum core platform
-    digest: 2b9a98f2d554f7409f66f9b2c7b6e845037e6d1b88bd2c8aa224dfa16b575845
-    name: athenaeum
-    urls:
-    - athenaeum-0.0.2.tgz
-    version: 0.0.2
-  - apiVersion: v1
-    appVersion: "1.0"
-    created: 2018-10-05T15:19:09.407333338-07:00
-    description: Athenaeum core platform
-    digest: 8f963dc56941ecf579c552058b6a8266f82421d2e93ba59fb49d459f99fb2dd9
-    name: athenaeum
-    urls:
-    - athenaeum-0.0.1.tgz
-    version: 0.0.1
-generated: 2018-10-05T15:19:09.400938761-07:00
+steps:
+- name: 'gcr.io/cloud-builders/gsutil'
+  args: ['cp', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME/index.yaml', '.']
+  env: 
+  - 'BUILD_NAME=${_BUILD_NAME}'
+  - 'BRANCH_NAME=${BRANCH_NAME}'
+  - 'REPO_NAME=${REPO_NAME}'
+  - 'BUILD_DESCRIPTION=Push athenaeum helm chart package to helm repo $_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME'
+- name: 'devth/helm'
+  args: [ 'helm', 'package', '--save=false', 'athenaeum']
+- name: 'devth/helm'
+  args: [ 'helm', 'repo', 'index', '--debug', '--merge', 'index.yaml', '.' ]
+- name: 'gcr.io/cloud-builders/gsutil'
+  args: [  'cp', 'index.yaml', '*.tgz', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME' ]
+substitutions:
+  _BUILD_NAME: 'Athenaeum Chart Helm Repo Update'
+  _GS_HELM_REPO_BUCKET_HEAD: 'gs://momentlabs-helm'
 ```
-
-### Commit and push the results
-
-As you would expect:
-
-```bash 
-$ git add .
-$ git commit -m "Update Athenaeum chart to 0.0.2"
-$ git push
-```
-The repo is now updated and ready for use.
-
-### Configuring Helm to recognize the repo.
-
-This assumes you've been doing all of this in the master branch of the Github repo.
-
-You want the URL to the public raw version of the Github repo: e.g `https://raw.githubusercontent.com/Momentlabs/helm-repo/master/index.yaml`
-You can select the index.yaml file in GitHub and then hit the raw button to get this form if you need to.
-
-Then it's as simple as adding the repo to the list your local helm clients keeps.
+The command line equivalent for staging, assuming you're in the root of the athenaeum repo is:
 
 ```bash
-$ helm repo add athenaeum https://raw.githubusercontent.com/Momentlabs/helm-repo/master
+$ gsutil cp gs://momentlabs/helm-staging/index.yaml .
+$ helm package atheneaeum
+$ helm repo index --merge index.yaml .
+$ gsutil cp *.tgz index.yaml gs://momentlabs-helm-staging
 ```
 
-To check that all went well you can list the repo in helm.
+The `--save=false` in the cloudbuild case of `helm package` is to keep from saving a local copy in a home helm directory that doesn't exist on the build server.
+
+### To use the repo
+Add the repos to helms repo list.
 
 ```bash
-$ hem repo list
-Name        URL
-stable      https://kubernetes-charts.storage.googleapis.com
-local       http://127.0.0.1:8879/charts
-athenaeum   https://raw.githubusercontent.com/Momentlabs/helm-repo/master
+$ helm repo add athenaeum-prod gs://momentlabs-helm-master
+$ helm repo add athenaeum-staging gs://momentlabs-helm-staging
 ```
 
-Then you are free to us it:
+Then you can search for the athenaeum chart:
+
 ```bash
-$ helm install --name staging athenaeum/athenaeum
+$ helm search athenaeum
+NAME                       	CHART VERSION	APP VERSION	DESCRIPTION
+athenaeum-prod/athenaeum   	0.0.3        	1.0        	Athenaeum core platform
+athenaeum-staging/athenaeum	0.0.3        	1.0        	Athenaeum core platform
+local/athenaeum            	0.0.3        	1.0        	Athenaeum core platform
 ```
-## Development, Staging, Production
 
-Two repo's are currently in use from the same github tree, leveraging different branches.: `staging` and `master`.
-The are available at:
+### Build automation
 
-|Environment | branch  | raw url for helm access |
-|------------|---------|-------------------------|
-| staging    | staging | https://raw.githubusercontent.com/Momentlabs/helm-repo/staging
-| production | master  | https://raw.githubusercontent.com/Momentlabs/helm-repo/master
-
-Developer workflow tends to reference one on of these as appropriate. In the case of development on the helm deployment code itself, then a local copy is referenced until testing starts to leverage the staging environment.
-
-
+GCP Builds has been set up to automatically update the repo when a push is done to the relevant files in the github account. So a push to master will update the production repo, a push to staging will update the staging repo.
 
 
 
