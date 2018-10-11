@@ -219,13 +219,136 @@ Currently this is set up by triggering on any branch that updates the Docerkfile
 Unfortunately GCP Triggers is still in beta and so there is no command line to set-up any of this. It has to be done though the console or the REST API. This configuration obviously needs to be kept as some kind of code, so either the cli comes along in a reasonable time, or we write some code to tickle the REST API. It probably makes sense to augment the terraform GCP plugin to set these up.
 
 
+# Updating the HELM Repo
 
+# Monitoring Builds
 
+GCP Cloud build Automatically sets up a GCP pub/sub topic and publishes notifications to it. In the current case the topic is: `projects/momentlabs-jupyter/topics/cloud-builds`. There is also what seems to be durable notification in the Build History page on the GCP site.
 
+To get the Pub/Sub notifications you have to set up a subscription. We're following a [tutorial] (https://cloud.google.com/cloud-build/docs/configure-third-party-notifications) to pump the notifications into a slack channel. Better would be to also store these into some durable and queryable storage: eg. GCP DataStore, GCP Cloud Storage files, Amazon S3, or possibly GCP Big Table.
 
+### Slack Monitoring
 
+For now the slack integration integration goes like this:
 
+1. Get a Slack Web hook id.
+2. Create a bucket in Cloud Storage to 'stage your Cloud Functions files'
+3. Write a javascript function takes notifications, parses and decodes and sends the along to slack.
+4. Create a subscription to the Pub/Sub topic as a trigger by deploying the function above.
+5. Whenever GCP Cloud Build sends a message the functions picks it ups processes it and sends it to slack.
 
+#### GS Cloud Functions to accept Pub/Sub updates.
+
+We create two files: `index.js` and `package.json` for this.
+
+```javascript
+const IncomingWebhook = require('@slack/client').IncomingWebhook;
+const SLACK_WEBHOOK_URL = "[SLACK_WEBHOOK]"
+
+const webhook = new IncomingWebhook(SLACK_WEBHOOK_URL);
+
+// subscribe is the main function called by Cloud Functions.
+module.exports.subscribe = (event, callback) => {
+ const build = eventToBuild(event.data.data);
+
+// Skip if the current status is not in the status list.
+// Add additional statues to list if you'd like:
+// QUEUED, WORKING, SUCCESS, FAILURE,
+// INTERNAL_ERROR, TIMEOUT, CANCELLED
+  const status = ['SUCCESS', 'FAILURE', 'INTERNAL_ERROR', 'TIMEOUT'];
+  if (status.indexOf(build.status) === -1) {
+    return callback();
+  }
+
+  // Send message to Slack.
+  const message = createSlackMessage(build);
+  webhook.send(message, callback);
+};
+
+// eventToBuild transforms pubsub event message to a build object.
+const eventToBuild = (data) => {
+  return JSON.parse(new Buffer(data, 'base64').toString());
+}
+
+// createSlackMessage create a message from a build object.
+const createSlackMessage = (build) => {
+  let message = {
+   text: `Build \`${build.id}\``,
+    mrkdwn: true,
+    attachments: [
+      {
+        title: 'Build logs',
+        title_link: build.logUrl,
+        fields: [{
+          title: 'Status',
+          value: build.status
+        }]
+      }
+    ]
+  };
+  return message
+}
+```
+
+```JSON
+{
+  "name": "google-container-slack",
+  "version": "0.0.1",
+  "description": "Slack integration for Google Cloud Build, using Google Cloud Functions",
+  "main": "index.js",
+  "dependencies": {
+    "@slack/client": "3.9.0"
+  }
+}
+```
+
+#### Deploying the function
+
+Here' we create a function as a subscription to the topic. The bucket we created will be used to 'stage' the function.
+
+We'll use the following makefile for the deploy
+
+```Makefile
+BUCKET = gs://momentlabs-jupyter_cloudbuild/
+TOPIC = cloud-builds
+
+default: 
+	gcloud beta functions deploy subscribe --stage-bucket ${BUCKET} --trigger-topic ${TOPIC}
+```
+
+### Our Special Modifications
+
+The information provided in a GCP Cloud Build generated event about the build is enacpsulated in the build object described [here](https://cloud.google.com/cloud-build/docs/api/reference/rest/v1/projects.builds#Build.Source). It turn out not to be everything you'd want to make it easy to see what's going.
+
+At build time the build configuration file is provided with useful information like the git repo name, the branch name, the SHA via variables available to the `cloudbuild.yaml` file. The list is [here](https://cloud.google.com/cloud-build/docs/configuring-builds/substitute-variable-values). Unfortunately not all of that information is always provided in the build event. So we cheat. In the `cloudbuild.yaml` file you can configure environment variables to be passed into the container that is being run for a step. So we configure the following environment variables into the _first build step_. Every build needs at least one step; right?
+
+* BUILD_NAME
+* BRANCH_NAME
+* REPO_NAME
+* BUILD_DESCRIPTION
+
+Example `cloudbuild.yaml`
+
+```yaml
+steps:
+- name: 'gcr.io/cloud-builders/gsutil'
+  args: ['cp', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME/index.yaml', '.']
+  env: 
+  - 'BUILD_NAME=${_BUILD_NAME}'
+  - 'BRANCH_NAME=${BRANCH_NAME}'
+  - 'REPO_NAME=${REPO_NAME}'
+  - 'BUILD_DESCRIPTION=Push athenaeum helm chart package to helm repo $_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME'
+- name: 'devth/helm'
+  args: [ 'helm', 'package', '--save=false', 'athenaeum']
+- name: 'devth/helm'
+  args: [ 'helm', 'repo', 'index', '--debug', '--merge', 'index.yaml', '.' ]
+- name: 'gcr.io/cloud-builders/gsutil'
+  args: [  'cp', 'index.yaml', '*.tgz', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME' ]
+substitutions:
+  _BUILD_NAME: 'Athenaeum Chart Helm Repo Update'
+  _GS_HELM_REPO_BUCKET_HEAD: 'gs://momentlabs-helm'
+```
+The GCP Function that reads the events, searches the build record (which does provide details about the steps) for these variables and displays appropriately.
 
 
 
