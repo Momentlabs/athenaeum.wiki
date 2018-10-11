@@ -97,7 +97,7 @@ Goals
    2. Of data.
 
 
-### Workflow
+#### Workflow
 
 So what would this look like
 
@@ -107,13 +107,12 @@ So what would this look like
 4. Importantly this should keep the disk from being bound to the cluster!
 5. Restores would have to be done by hand.
 
+The biggest change that from how it's currently done, is that the disk creation is automatic with the PVC approach. So that would have to get taken care of on user provisioning. I expect that the time has come to manage a user database, though I wonder if auth0 can be used.
+
+Somehow, though the connection between the Authenticator and the Spawner is going to get modified for this I expect.
 
 
-
-
-
-
-2. DB Storage
+### DB Storage
 
 We could go the route of the db-storage class. That the financial community guys did.
 
