@@ -110,10 +110,7 @@ To make this work we do the following things
 
 1. Install CertManager with Helm (we can revisit latter if we want to do this ourselves).
 ```bash
-$ helm install \
-    --name cert-manager \
-    --namespace kube-system \
-    stable/cert-manager
+$ helm install --name cert-manager --namespace kube-system stable/cert-manager
 ```
 2. Create an Issuer that points to Let's Encrypt's server and provide it with our account email address. 
    1. In practice we create two Issuers
