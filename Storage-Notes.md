@@ -131,4 +131,27 @@ Somehow, though the connection between the Authenticator and the Spawner is goin
 
 We could go the route of the db-storage class. There is a more general statement here and that is use the Jupyter Notebook storage mechanisms to incorporate solutions directly into the notebooks. This is in contrast to the _sidecar_ approach of snapshots or moving files around to dropbox or S3 outside of the notebook itself.
 
+## Google Storage
 
+[Google Storage options](https://cloud.google.com/compute/docs/disks/):
+for durable block storage (attachable to a pv as opposed to Cloud Storage) there is Zonal, Regional storage and there is standard persistent disk and SSD persistent disk. There is also transient block storage which are local SSD (both scsi and nvme).
+
+Performance is as expected higher for Regional vs Zonal, and higher for SSD vs. standard.
+[Pricing](https://cloud.google.com/compute/pricing#disk), as expected, is higher for SSD (about 4x), higher for regional (about 2x).
+
+Further, the claim is that for under 200G the standard drives performer poorly.
+
+### Creating a persistent disk
+
+```bash
+gcloud compute disks create notebook-storage-jdr --size=10Gi --type=pd-standard --zone=us-west1-b
+WARNING: You have selected a disk size of under [200GB]. This may result in poor I/O performance. For more information, see: https://developers.google.com/compute/docs/disks#performance.
+Created [https://www.googleapis.com/compute/v1/projects/momentlabs-jupyter/zones/us-west1-b/disks/notebook-storage-jdr].
+NAME                  ZONE        SIZE_GB  TYPE         STATUS
+notebook-storage-jdr  us-west1-b  10       pd-standard  READY
+
+New disks are unformatted. You must format and mount a disk before it
+can be used. You can find instructions on how to do this at:
+
+https://cloud.google.com/compute/docs/disks/add-persistent-disk#formatting
+```
