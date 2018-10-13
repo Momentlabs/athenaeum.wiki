@@ -129,5 +129,6 @@ Somehow, though the connection between the Authenticator and the Spawner is goin
 
 ### DB Storage
 
-We could go the route of the db-storage class. That the financial community guys did.
+We could go the route of the db-storage class. There is a more general statement here and that is use the Jupyter Notebook storage mechanisms to incorporate solutions directly into the notebooks. This is in contrast to the _sidecar_ approach of snapshots or moving files around to dropbox or S3 outside of the notebook itself.
+
 
