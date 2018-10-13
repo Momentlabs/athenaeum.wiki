@@ -68,3 +68,5 @@ Also from the logs:
 
 It's not completely clear yet how `KubeSpawner` modifies this if you set up the CMD parameter. I would guess it simply sets the CMD/ARGS in the kube pod manifest. In which case you'd move entirely past all of this. It might work simple to set up the ENV variables as described above and keep all of this Jupyter machinery in place.
 
+## Config
+```bash
