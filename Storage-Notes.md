@@ -1,5 +1,30 @@
 ## Notes on durable notebook storage
 
+### Features
+
+Goals
+1. Make notebook storage independent of / durable beyond cluster lifetime.
+2. Enable an easy way to apply a back up to a users notebook storage
+3. Whatever we leverage it would be nice if we could sharing
+   1. Of notebooks.
+   2. Of data.
+
+
+#### Remote storage
+
+It would be ideal if we could setup auto backups to one or all of:
+* S3
+* Google Cloud Storage
+* Dropbox
+* Box
+
+In addition we could/should add a feature that enables GIT integration. Some thoughts:
+* Enable a UI that provides for clone/push/pull of github repos to the notebook directory.
+* Enable a specific notebook directory to auto from a single repo.
+
+
+
+
 ### Snapshots
 
 We could take snapshots on cull or crash with a post container.
@@ -87,14 +112,6 @@ c.KubeSpawner.volume_mounts = [{
 }]
 ```
 
-
-###
-Goals
-1. Make notebook storage independent of / durable beyond cluster lifetime.
-2. Enable an easy way to apply a back up to a users notebook storage
-3. Whatever we leverage it would be nice if we could sharing
-   1. Of notebooks.
-   2. Of data.
 
 
 #### Workflow
