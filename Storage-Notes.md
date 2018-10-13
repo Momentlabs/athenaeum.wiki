@@ -9,7 +9,6 @@ Goals
    1. Of notebooks.
    2. Of data.
 
-
 #### Remote storage
 
 It would be ideal if we could setup auto backups to one or all of:
@@ -20,9 +19,8 @@ It would be ideal if we could setup auto backups to one or all of:
 
 In addition we could/should add a feature that enables GIT integration. Some thoughts:
 * Enable a UI that provides for clone/push/pull of github repos to the notebook directory.
-* Enable a specific notebook directory to auto from a single repo.
-
-
+* Enable a specific notebook directory that one button pulls, and one button commits pushes the entire directory.
+* Just put git on the image and let people clone repos that way through a terminal window.
 
 
 ### Snapshots
