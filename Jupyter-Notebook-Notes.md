@@ -68,7 +68,11 @@ Also from the logs:
 
 It's not completely clear yet how `KubeSpawner` modifies this if you set up the CMD parameter. I would guess it simply sets the CMD/ARGS in the kube pod manifest. In which case you'd move entirely past all of this. It might work simple to set up the ENV variables as described above and keep all of this Jupyter machinery in place.
 
-## Config
+## Group/User Config
+
+I'm starting to think that the best way to handle configuration is launch with a configuration file _per user_ that is mounted to the container. This, obviously, could be shared so that it's not literally a different one for each user, but this would allow for different users to have different configs. This, is probably also how we should configure HUB as well.
+
+## Notebook Config
 
 This is the output from `jupyter notebook --help-all` which seems to be the easiest way to get all the config options for the notebook.
 
