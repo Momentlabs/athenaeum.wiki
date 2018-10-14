@@ -1,4 +1,14 @@
-## Notes on durable notebook storage
+## Notebook vs Notebook directory storage
+
+In some ways it would be nice to have identifiable access to each notebook in a way that allow for sharing each notebook to any user. Notebook directories would then a a reference for each of these. It's like that the storage abstraction in the jupyter notebook would enable this. Of course really then you also want versioning and a full commit history associated with that, in which case your notebook abstraction might as well be a single file git repo.
+
+The database approach with each notebook being an db blob is like this as well. There is some undoubtedly some power to it, but it doesn't really map to current use patterns with directories of notebook files and repos of notebooks files being the norm.
+
+In the pure notebook case the directory becomes more of an abstraction than a physical reality, which, again, may be supported by the notebook storage abstraction. 
+
+This needs more thought.
+
+## Notes on durable notebook directory storage
 
 ### Features
 
