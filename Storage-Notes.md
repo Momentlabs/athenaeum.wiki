@@ -22,6 +22,31 @@ In addition we could/should add a feature that enables GIT integration. Some tho
 * Enable a specific notebook directory that one button pulls, and one button commits pushes the entire directory.
 * Just put git on the image and let people clone repos that way through a terminal window.
 
+### GCE Persistent Disks and GKE PersistentVolumes and PersistentVolumeClaims
+
+Google Cloud has durable storage called persistent disks. Kubernetes will reference this storage with a `PersistentVolume`. A kubernetes `PersistentVolumeClaim`can either statically reference a `PersistentVolume` or dynamically create one. The `KubeSpawner` will ensure that a PVC exists to satisfy the notebooks requirements, and will create one if it doesn't already exist - KubeSpawner looks for a PVC with a particular naming convention based on the user, and configurable.
+
+This is all well and good, accept that the name of the persistent disk that is created to satisfy a PVC is named if not entirely arbitrarily at least not under our control.
+
+For example, with an PV (and underlying persistent disk) created dynamically from a PVC:
+
+* The GKE cluster name = storage-test
+* The pvc name = notebook-test-jdr-claim
+* The pv name = pvc-734b9f65-cf4f-11e8-9e62-42010a8a0023
+* The persistent disk name = gke-storage-test-b1587-pvc-734b9f65-cf4f-11e8-9e62-42010a8a0023
+
+Also:
+
+The description field from `gcloud compute disks describe gke-storage-test-b1587-pvc-734b9f65-cf4f-11e8-9e62-42010a8a0023` appears to be JSON and looks something like:
+
+```json
+{
+  "kubernetes.io/created-for/pv/name":"pvc-734b9f65-cf4f-11e8-9e62-42010a8a0023",
+  "kubernetes.io/created-for/pvc/name":"notebook-test-jdr-claim",
+  "kubernetes.io/created-for/pvc/namespace":"default"
+}
+```
+
 
 ### Snapshots
 
