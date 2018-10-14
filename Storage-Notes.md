@@ -52,12 +52,14 @@ The description field from `gcloud compute disks describe gke-storage-test-b1587
 
 1. Find the GCE persistent disk (PD) (and it's name) that you want to use as the notebook directory for a user in the new cluster.
 2. Create a PV referencing the old PD name in new cluster
-3. Create a PVC referencing the new PV in the new cluster. The name of the PVC must be in the same form as the pvc_template in KubeSpanwer.
-4. Login as the user in question and KubeSpawner should mount the the old notebook directory.
+4. Create a PVC referencing the new PV in the new cluster. The name of the PVC must be in the same form as the pvc_template in KubeSpanwer. 
+5. Login as the user in question and KubeSpawner should mount the the old notebook directory.
 
 #### Restore Notebook Directory from a snapshot
+
 1. Create a PD from the snapshot.
 2. Create a PV referencing the PD.
+3. Delete the existing
 
 
 ### Snapshots
