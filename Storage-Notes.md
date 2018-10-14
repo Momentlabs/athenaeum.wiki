@@ -48,7 +48,7 @@ The description field from `gcloud compute disks describe gke-storage-test-b1587
 ```
 ### Scenarios
 
-#### New Cluster with Old Notebook directory
+#### New Cluster with Old Notebook directory. Cluster and PD in the same zone.
 
 1. Find the GCE persistent disk (PD) (and it's name) that you want to use as the notebook directory for a user in the new cluster.
 2. Create a PV referencing the old PD name in new cluster
@@ -64,10 +64,22 @@ The description field from `gcloud compute disks describe gke-storage-test-b1587
 4. Create a PVC referencing the new PV, with the appropriate name.
 5. Bob's your uncle.
 
+#### Use an existing PD as a notebook directory with PD in a different zone from the cluster
+1. Create a snapshot of the PD
+2. Do restore Notebook Directory from a snapshot.
+
 #### Disk management service
 
 * List the current PDs by user
-  * The descripttion in a PD => "kubernetes.io/created-for/pvc/name":"notebook-test-jdr-claim",
+  * Get a list of all PDs.
+  * From the description in a PD e.g. "kubernetes.io/created-for/pvc/name":"notebook-test-jdr-claim"
+  * Get the the original pvc-name and apply the pvc_template pattern to pull out the name.
+  * This would be made much easier with a DB of PVC -> user mappings, which included the user -> PVC -> PD
+* List the current PV/PVCs by user
+  * Get the list from kubernetes
+* Create a PVC for the PD with a user-name and PD name
+* Create a PVC from a Snapshot with a snapshot name and the user name.
+* Snapshot a users notebook directory.
 
 ### Snapshots
 
