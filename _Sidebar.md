@@ -1,1 +1,6 @@
-custom sidebar
+# [Operations](https://github.com/Momentlabs/athenaeum/wiki/Operations)
+* [Cluster Provisioning](https://github.com/Momentlabs/athenaeum/wiki/Operations#athenaeum-cluster-provisioning)
+* [Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#images)
+  * [Building an Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#building-an-image)
+* [Updating Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Operations#updating-the-helm-repo)
+* [Monitoring Builds](https://github.com/Momentlabs/athenaeum/wiki/Operations#monitoring-builds)
