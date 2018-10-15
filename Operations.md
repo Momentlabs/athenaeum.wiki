@@ -97,7 +97,9 @@ At this point, the cluster is ready for use, except it doesn't do HTTPS terminat
 
 ### Ingress and HTTPS Termination
 
-We are using the `nginx-ingress controler` for HTTPS termination and the `CertManager` configured for Let's Encrypt to provide and manage TLS certs. Set up for this is not currently baked into the terraform configuration so is done by hand. Fortunately it's quite easy.
+We are using the `nginx-ingress controler` for HTTPS termination and the `CertManager` configured for Let's Encrypt to provide and manage TLS certs. Set up for this is not currently baked into the terraform configuration so is done by hand. Fortunately it's quite easy. 
+
+In the root directory of our terraform repo is a `makefile` that does the installation of `nginx-ingress`, `CertManager` and the CertManager `Issuer` for Let's Encrypt. The steps are:
 
 1. Install the nginx-ingres controller onto the cluster using helm:
 ```bash
@@ -105,10 +107,7 @@ $ helm install --name nginx-ingress stable/nginx-ingress --set rbac.create=true
 ```
 2. Install the CertManager controller onto the cluster using helm:
 ```bash
-$ helm install \
-    --name cert-manager \
-    --namespace kube-system \
-    stable/cert-manager
+$ helm install --name cert-manager --namespace kube-system stable/cert-manager
 ```
 3. Install a CertManager `Issuer` configured for Let's Encrypt into the cluster.
 ```bash
@@ -131,8 +130,8 @@ spec:
             name: letsencrypt-production
         http01: {}
 ```
-At this point certificates can be created as described in the CertManager documentation ([docs](https://cert-manager.readthedocs.io/en/latest/index.html), [GitHub](https://github.com/jetstack/cert-manager/blob/release-0.5/docs/index.rst)). Also, have a look at the [CertManager overview](https://github.com/Momentlabs/athenaeum/wiki/Cert-Manager) for some instructions on how we're using it. Also, the 
-current Athenaeum helm chart describes what we do here.
+
+At this point certificates can be created as described in the CertManager documentation ([docs](https://cert-manager.readthedocs.io/en/latest/index.html), [GitHub](https://github.com/jetstack/cert-manager/blob/release-0.5/docs/index.rst)). In addition, have a look at the [CertManager overview](https://github.com/Momentlabs/athenaeum/wiki/Cert-Manager) for some instructions on how we're using it. Finally, the current Athenaeum helm chart supports and describes creating the appropriate Certificates.
 
 # Images
 We're using the Google Cloud Build infrastructure for build and as much CDI as we can reasonably get out of it - no reason that I can see at this point that it we don't do most of it from this.
@@ -220,6 +219,38 @@ Unfortunately GCP Triggers is still in beta and so there is no command line to s
 
 
 # Updating the HELM Repo
+
+The overview of how we manage a Helm repo is described [here](https://github.com/Momentlabs/athenaeum/wiki/Helm-Repo). The Hem repos use Google Cloud Storage for storage and HTTP service.
+
+The steps we take to update a Helm repo  are:
+
+1. Create a package of the new chart version with `helm package`.
+2. Pull a copy of the current Helm repo's Index file (index.yaml) to the local filesystem - essentially `gsutil cp`.
+3. Update the local index with the new Chart version information - merging the chart into the old index file with `helm repo index --merge`.
+4. Push the new index and chart into the rep - also a `gsutil cp`.
+
+There are two two Hem repos configure for use:
+
+Repo                         | Environment    | Associated Git Branch |
+-----------------------------|----------------|-----------------------|
+gs://momentlabs-helm-master  | Production     | master                |
+gs://momentlabs-helm-staging | Staging        | staging               |
+
+The automation to support this is lives in two files in the main athenaeum git repo: [Makefile](https://github.com/Momentlabs/athenaeum/blob/master/Makefile) and [cloudbuild.yaml](https://github.com/Momentlabs/athenaeum/blob/master/cloudbuild.yaml).
+
+The whole thing is handled with Google Cloud Builds. 
+
+To build from a local copy of the repo simply run the make. This will execute a Cloud Build job, defined by the `cloudbuild.yaml` file in the root of the repo. This is useful for testing into a staging repo.
+
+```bash
+$ make
+```
+
+> **NOTE** If you run the build locally from a branch that is not staging or master the build will fail. Master and Staging are the only two Helm repos supported. There not really good reason to create a dev or other repo as you can always run the Helm command with a local version of the Helm charts. If the Helm repo handled tagging we could probably get away with a single repo.
+
+In addition to manual update, Cloud Build has [triggers](https://console.cloud.google.com/cloud-build/triggers?project=momentlabs-jupyter) set up so that an update to the github repo which updates the Helm files in ./atheneaeum/**, ./Makefile, or ./cloudbuild.yaml file, will cause a build and update to the appropriate associated Helm repo.
+
+> **TODO** Currently triggers are managed from the GCP console. There is no CLI for this, though it looks like there is a REST API that could be used. Somehow this needs to be fixed so that the trigger configuration is in the github repo.
 
 # Monitoring Builds
 
