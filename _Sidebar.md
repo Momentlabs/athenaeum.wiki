@@ -4,3 +4,18 @@
       1. [Building an Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#building-an-image)
    3.  [Updating Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Operations#updating-the-helm-repo)
    4. [Monitoring Builds](https://github.com/Momentlabs/athenaeum/wiki/Operations#monitoring-builds)
+2. Theory
+   1. [Cert Manager](https://github.com/Momentlabs/athenaeum/wiki/Cert-Manager)
+   2. [DNS Ingress](https://github.com/Momentlabs/athenaeum/wiki/DNS-&-Ingress)
+   3. [Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Helm-Repo)
+3. Notes
+   1. [JupyteHub](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes)
+      1. [Configuration](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#configuration)
+      2. [Service Discovery](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#service-discovery)
+      3. [KubeSpawner](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#kubespawner)
+   2. [Notbook](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes)
+      1. [Startup](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes#startup)
+      2. [Config](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes#notebook-config)
+   3. [Storage](https://github.com/Momentlabs/athenaeum/wiki/Storage-Notes)
+   4. [Storage Experiments](https://github.com/Momentlabs/athenaeum/wiki/Helm-Repo)
+    
