@@ -1,4 +1,4 @@
-After a little experiment with Gatsby, it's time to just move on to basic React development and hosting in firebase.
+After a little experiment with Gatsby, it's time to just move on to React development and hosting in firebase. In addition this will incorporate the Semantic UI React framework.
 
 # References
 
@@ -7,18 +7,43 @@ After a little experiment with Gatsby, it's time to just move on to basic React 
 * [create-reacet-app Deploy](https://github.com/facebook/create-react-app/blob/master/packages/react-scripts/template/README.md#deployment)
 * [Firebase Console](https://console.firebase.google.com/u/0/)
 * [Firebase Docs](https://firebase.google.com/docs/?authuser=0)
+* [React.js](https://reactjs.org)
+* [Semantic Ui](https://semantic-ui.org)
+* [Semantic UI - React](react.semantic-ui.org)
+
 # Development Environment and Set Up
+
+## create-react
 
 Again, to get there quickly the front end is scaffolded with [create-react-app](https://github.com/facebook/create-react-app). Usage [documentation](https://github.com/facebook/create-react-app/blob/master/packages/react-scripts/template/README.md) seems complete and is available in the README.md of the create hierarchy.
 
 >  Node ersion v9.1.1 installed by default, this just didn't work. The current LTS is v8.12.0 so using nvm that was installed.
 
 Basic commands
+
 Command        | Description                                               |
 ---------------|-----------------------------------------------------------|
 yarn/npm start | Run the app in development mode. Browse to localhost:3000 |
 yarn/npm test  | Run tests in interactive watch mode                       |
 yarn/npm build | Build the app for production in the `build` folder        |
+
+## semantic-ui react
+
+Instalation is simple
+
+```bash
+ $ yarn add semantic-ui-react
+```
+
+You also need to solve the problem of getting the CSS into the site. There are a few ways to do this.
+The simplest is to stick the following line in to the HTML header.
+```html
+<link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.3.3/semantic.min.css"></link>
+```
+
+A obvious place to put this in the create-react-app case is in the file: `public/index.html`
+
+To start using the components have a look at the [documentation](https://react.semantic-ui.com/) which has the usual component library.
 
 
 # Hosting
@@ -83,4 +108,5 @@ Deploying the site is as simple as:
 
 * **build** with `yarn build`
 * **deploy** with `firebase deploy`
+
 
