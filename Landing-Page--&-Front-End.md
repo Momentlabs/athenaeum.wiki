@@ -41,10 +41,31 @@ The simplest is to stick the following line in to the HTML header.
 <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.3.3/semantic.min.css"></link>
 ```
 
-A obvious place to put this in the create-react-app case is in the file: `public/index.html`
+An obvious place to put this in the create-react-app case is in the file: `public/index.html`
 
 To start using the components have a look at the [documentation](https://react.semantic-ui.com/) which has the usual component library.
 
+## material-ui
+
+Another choice to try the [Material-UI](https://material-ui.com/getting-started/installation/)framework. This has fewer components than Semantic, but appears to have a bit more design choices already embedded. I'm hoping to do less CSS munging in the process.
+
+Installation is also simple:
+```bash
+$ yarn add @material-ui/core
+$ yard add @material-ui/icons
+```
+The later addes the SVG icons.
+
+Reference the Roboto font and google icons, by placing the following line
+```HTML
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500">
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+```
+into the `public/index.html` file.
+
+### Production
+There is a warning on the [installation page](https://material-ui.com/getting-started/installation/#cdn)
+under the CDN header that you should incorporate the UMD definitions for production and development to avoid loading the entire library.
 
 # Hosting
 
