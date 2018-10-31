@@ -215,7 +215,26 @@ Currently this is set up by triggering on any branch that updates the Docerkfile
 | **_Dockerfile** | Directory, relative to the root of the repo for the Dockefile | groundup/images/athenaeum-hub|
 | **_IMAGE** | Base name of the image | athenaeum-hub |
 
-Unfortunately GCP Triggers is still in beta and so there is no command line to set-up any of this. It has to be done though the console or the REST API. This configuration obviously needs to be kept as some kind of code, so either the cli comes along in a reasonable time, or we write some code to tickle the REST API. It probably makes sense to augment the terraform GCP plugin to set these up.
+Unfortunately, GCP Triggers is still in beta and so there is no command line to set-up any of this. It has to be done through the console or the REST API. This configuration obviously needs to be kept as some kind of code, so either the cli comes along in a reasonable time, or we write some code to tickle the REST API. It probably makes sense to augment the terraform GCP plugin to set these up.
+
+### Pre pulling images
+This is not exactly related to provisioning a cluster, but it is related to images and this seemed as good a place as any to put this.
+
+The issue is with notebook startup. Some of the notebook images can be quite large and so take a long time to download (e.g. jupyter/datascience-notebook was taking 6-8 minutes). This can cause timeouts and otherwise make the user experience unpleasant, so downloading this early and as new nodes are added is a good idea.
+
+There are a couple of sources of knowledge about this a codefresh [blog-post](https://codefresh.io/kubernetes-tutorial/single-use-daemonset-pattern-pre-pulling-images-kubernetes/) and the Jupyterhub source for [image puller templates](https://github.com/jupyterhub/zero-to-jupyterhub-k8s/tree/master/jupyterhub/templates/image-puller).
+
+The consensus on this is
+
+1. Use a [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/) to get the functionality on all nodes.
+2. Deal with the fact that a deamon is always running in kubernetes land by running the Google (pause container](https://github.com/kubernetes/kubernetes/tree/master/build/pause) as the main container in the Deamon and do the pulls as [Init Containers] (https://kubernetes.io/docs/concepts/workloads/pods/init-containers/). This seems like a hack that may get us into trouble at some point, but I'm willing to go along for now.
+3. You have a choice of how to execute the pull, either use a docker pull command with the docker image, or run image you want to pull with a command of something like `/bin/sh -c echo "Pull Complete"`. The Z2JH guys went with the later, and I kind of like that too.
+
+### Helm Updates
+
+The Z2H folks have gone the whole hog with a pre-puller that is Helm aware. Essentially it works with the daemon set and the helm [hooks](https://github.com/helm/helm/blob/master/docs/charts_hooks.md) to ensure that the images are pulled before an install or upgrade loads resources into Kubernetes. A Helm hook is, practically, a manifest describing a resource and augmented with annotations that specify the lifecycle hook to apply the manifest. A common pattern is to use a Kubernetes [Job](https://kubernetes.io/docs/concepts/workloads/controllers/jobs-run-to-completion/) annotated with say the helm pre-install hook. Tiller will look for the `Job` to run to completion before moving forward with loading resources. There's more machinery described in the Hook reference.
+
+This is looks like a good idea.
 
 
 # Updating the HELM Repo
