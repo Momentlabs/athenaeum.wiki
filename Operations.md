@@ -12,7 +12,7 @@ The basic operational elements are
 Cluster set up is now managed by terraform. The repo: https://github.com/Momentlabs/athenaeum-terraform has the current setup. It's dependent on a cluster building module at: https://github.com/Momentlabs/terraform-modules. The readme in the athenaeum repo has instructions but here is a short vesion:
 
 ### Requirements and Set Up
-You need glcoud and kubectl installed, as the terraform modules make use of these locally. You will also need to download credentials to run gcloud. This is describe in the Terraform for GCP [documentation](https://www.terraform.io/docs/providers/google/index.html), and you can do this directly in the [gcp console]( https://console.cloud.google.com/apis/credentials/serviceaccountkey). As written the terraform modules expect the credentials to be provided in a json file account.json. Where they are located can be modified in the appropriate main.tf file.
+You need glcoud and kubectl installed, as the terraform modules make use of these locally. You will also need to download credentials to run gcloud. This is describe in the Terraform for GCP [documentation](https://www.terraform.io/docs/providers/google/index.html) and [getting started](https://www.terraform.io/docs/providers/google/getting_started.html#adding-credentials), and you can do this directly in the [gcp console]( https://console.cloud.google.com/apis/credentials/serviceaccountkey). As written the terraform modules expect the credentials to be provided in a json file account.json. Where they are located can be modified in the appropriate main.tf file.
 
 You will also want a clone of the athenaeum-terraform repo from above.
 
