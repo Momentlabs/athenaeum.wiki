@@ -239,16 +239,17 @@ metadata:
   name: prepull
 spec:
   selector:
-    matchLabes:
+    matchLabels:
       name: prepull
   template:
     metadata:
-      labels: prepull
+      labels: 
+        name: prepull
     spec:
       initContainers:
       - name: prepull
         image: jupyter/datascience-notebook
-        imagePullPolicyL IfNotPresent
+        imagePullPolicy: IfNotPresent
         command: 
           - /bin/sh
           - -c
