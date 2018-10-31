@@ -259,6 +259,9 @@ spec:
           image: gcr.io/google_containers/pause
 ```
 
+To support a list of images, simply repeat the initContaines block for each image you want. Practically this is probably best set up as a Helm template and using the go template language to do the multiple images from a list.
+That said and while this works for the current case, it seems to me like perhaps we're taxing Helm here. There is something somewhat dynamic going on here and I can imagine an actual daemon running on each node that is doing pre-pulling either from a file that may change from time-to-time or with configuration from a REST API. Particularly if we allow users to configure which images they are going to have available to them. This will be for another day though.
+
 ### Helm Updates
 
 The Z2H folks have gone the whole hog with a pre-puller that is Helm aware. Essentially it works with the daemon set and the helm [hooks](https://github.com/helm/helm/blob/master/docs/charts_hooks.md) to ensure that the images are pulled before an install or upgrade loads resources into Kubernetes. A Helm hook is, practically, a manifest describing a resource and augmented with annotations that specify the lifecycle hook to apply the manifest. A common pattern is to use a Kubernetes [Job](https://kubernetes.io/docs/concepts/workloads/controllers/jobs-run-to-completion/) annotated with say the helm pre-install hook. Tiller will look for the `Job` to run to completion before moving forward with loading resources. There's more machinery described in the Hook reference.
