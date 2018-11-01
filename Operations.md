@@ -413,23 +413,28 @@ Example `cloudbuild.yaml`
 
 ```yaml
 steps:
-- name: 'gcr.io/cloud-builders/gsutil'
-  args: ['cp', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME/index.yaml', '.']
+- name: 'gcr.io/cloud-builders/docker'
+  args: [ 'build', '-t', 'gcr.io/$PROJECT_ID/$_IMAGE', '$_DOCKERFILE']
   env: 
-  - 'BUILD_NAME=${_BUILD_NAME}'
+  - 'BUILD_NAME=$_IMAGE Docker Image Build'
   - 'BRANCH_NAME=${BRANCH_NAME}'
   - 'REPO_NAME=${REPO_NAME}'
-  - 'BUILD_DESCRIPTION=Push athenaeum helm chart package to helm repo $_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME'
-- name: 'devth/helm'
-  args: [ 'helm', 'package', '--save=false', 'athenaeum']
-- name: 'devth/helm'
-  args: [ 'helm', 'repo', 'index', '--debug', '--merge', 'index.yaml', '.' ]
-- name: 'gcr.io/cloud-builders/gsutil'
-  args: [  'cp', 'index.yaml', '*.tgz', '$_GS_HELM_REPO_BUCKET_HEAD-$BRANCH_NAME' ]
+  - 'BUILD_DESCRIPTION=Image build for `${_IMAGE}` and push to container repository gcr.io/$PROJECT_ID'
+- name: 'gcr.io/cloud-builders/docker'
+  args: [ 'tag', 'gcr.io/$PROJECT_ID/$_IMAGE', 'gcr.io/$PROJECT_ID/$_IMAGE:$BRANCH_NAME' ]
+- name: 'gcr.io/cloud-builders/docker'
+  args: [ 'tag', 'gcr.io/$PROJECT_ID/$_IMAGE', 'gcr.io/$PROJECT_ID/$_IMAGE:$SHORT_SHA' ]
+images:
+- 'gcr.io/$PROJECT_ID/$_IMAGE'
+- 'gcr.io/$PROJECT_ID/$_IMAGE:$BRANCH_NAME'
+- 'gcr.io/$PROJECT_ID/$_IMAGE:$SHORT_SHA'
 substitutions:
-  _BUILD_NAME: 'Athenaeum Chart Helm Repo Update'
-  _GS_HELM_REPO_BUCKET_HEAD: 'gs://momentlabs-helm'
+  _DOCKERFILE: images/athenaeum-hub
+  _IMAGE: athenaeum-hub
 ```
+
+> In the template for this, the _DOCKERFILE and the _IMAGE substitutions need to be filled out. The templates are otherwise good to go. The substitutions are put into the cloudbuild file to have a single source of truth for these values. The could go into the cloudbuild UI for the trigger itself, but that would only introduce a path for errors.
+
 The GCP Function that reads the events, searches the build record (which does provide details about the steps) for these variables and displays appropriately.
 
 
