@@ -72,6 +72,38 @@ It's not completely clear yet how `KubeSpawner` modifies this if you set up the 
 
 I'm starting to think that the best way to handle configuration is launch with a configuration file _per user_ that is mounted to the container. This, obviously, could be shared so that it's not literally a different one for each user, but this would allow for different users to have different configs. This, is probably also how we should configure HUB as well.
 
+
+## Note on Notebook Internals from [Orielly Video](https://www.safaribooksonline.com/videos/advanced-jupyter-notebook/9781771375665/9781771375665-video239328)
+
+### Layout
+
+`./notebook/static` - all static assets that include javascript and sccs.
+
+In a running notebook, you can get to the client-side javascript  notebook implementation (which lives in `./notebook/static/javascript/notebook.js` with a simple
+
+```
+> Jupyter.notebook
+< Notebook {config: ConfigSection, class_config: ConfigWithDefaults, base_url: "/user/jdr/", notebook_path: "HOML.ipynb", notebook_name: "HOML.ipynb", …}
+```
+
+### Templates
+HTML is rendered through Jinja templates. You can see the render in `./notebook/notebook/handler.py`.
+
+The templates live in `./notebook/templates/`
+
+Modifying the notebook shouldn't require modifying the template files, but rather write a custom file that inherits from the template you want to modify and then configure the notebook to use your template.
+
+
+### Traitlets.
+There is a long inheritance tree that invovles, Traitlets, JupyterCore, and the file `./notebook/notebookapp.y`.
+Traitlets bring a failure complete mechanism for managing command lines, defaults, configuration files, and changes to values in these typed objects- Traitlets.
+
+
+
+
+
+
+# Appendix
 ## Notebook Config
 
 This is the output from `jupyter notebook --help-all` which seems to be the easiest way to get all the config options for the notebook.
