@@ -3,6 +3,7 @@
    2. [Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#images)
       1. [Building an Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#building-an-image)
       2. [Pre-pulling Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#pre-pulling-images)
+      3. [Notebook Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#notebook-images)
    3.  [Updating Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Operations#updating-the-helm-repo)
    4. [Monitoring Builds](https://github.com/Momentlabs/athenaeum/wiki/Operations#monitoring-builds)
 2. Theory
