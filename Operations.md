@@ -138,7 +138,8 @@ We're using the Google Cloud Build infrastructure for build and as much CDI as w
 
 ## Image List
 
-We are basing our Jupyterhub on the Dockerhub images that the Jupyterhub team creates. It seems as good as any choice at this point.
+We are basing our Jupyterhub on the Dockerhub images that the Jupyterhub team creates. It seems a better 
+choice than building up our own images. This could change.
 
 We're keeping our own images on Google Container Registry, gcr.io. Images there are referenced as
 ```
@@ -268,6 +269,76 @@ The Z2H folks have gone the whole hog with a pre-puller that is Helm aware. Esse
 
 This looks like a good idea.
 
+## Notebook images
+
+This is an evolving topic. 
+
+As a start the Jupyter project maintains a collection of docker-stacks ([git](https://github.com/jupyter/docker-stacks)[docs](https://jupyter-docker-stacks.readthedocs.io/en/latest/). The `jupyter/datascience-notebook` is a particular, though large, sweet spot. This image is so big, that unless a `start_timeout` is of more than about 6 minutes startup will fail if the image isn't already available on the node. Thus pre-pull becomes a must. The aim is to rely on these images as much as we can.
+
+### User choice
+
+For now, the system will provide the user some small choice through the KubeSpawner `profile_list`. The idea is to provide a simple notebook which will load very quickly, a datascience based notebook, and a datascience notebook that defaults to a jupyter labs interface, and a datascience notebook with a python 2 option.
+
+### Jupyterlab
+
+Jupyterlab ([git](https://github.com/jupyterlab), [docs](https://jupyterlab.readthedocs.io/en/stable/)) is a next generation web based interface for Jupyter. The experience is very nice and is built on a javascript extensibility framework, making it particularly amenable to change and feature addition. One particular problem with the classic UI is that the logout button doesn't hit the logout REST API. 
+
+There is a good reason to try and only support logging into Jupyterlab by default. You can always get a classic look if you want to.
+
+There is one issue with the default Jupyterlab support, it doesn't give you access to the Jupyterhhub home. There is an extension that provides a hub menu that gets you that and a logout item (which it isn't clear works out-of-box with Auth0). If you set the KubeSpawner CMD option to `[jupter-labhub]` you get the right results. This requires that you build a new image with the extension installed.
+
+The dockerfile to support the extension is pretty simple and right here:
+
+```Dockerfile
+ARG VERSION=610bb8b938db
+FROM jupyter/datascience-notebook:${VERSION}
+
+# Set up a Python 2.7 kernel
+# RUN conda create -n py27 python=2.7 ipykernel
+RUN jupyter labextension install @jupyterlab/hub-extension
+
+CMD ["jupyter", "labhub"]
+```
+
+> It Turns out that there is a "feature" of KubeSpawner that doesn't support the KubeSpawner option to default to lab. The workaround/fix is to set the CMD option to something, which will then take into account the lab option. 
+
+Here is an example of the `profile_list` entry for a hub enabled notebook:
+```
+    - display_name: 'JupyterLab: jupyter/datascience-notebook'
+      description: "Start with Jupterlab interface: Featurefull Python 3 datascience platform including support for R."
+      kubespawner_override:
+        image_spec: 'gcr.io/momentlabs-jupyter/datascience-notebook'
+        cmd: [jupyter-labhub]
+        cpu_limit: 0.2
+        mem_limit: "512M"
+```
+
+### Python 2
+
+In summer of 2017, the docker-stacks folks determined to stop supporting Python 2 ([432](https://github.com/jupyter/docker-stacks/issues/432), [433](https://github.com/jupyter/docker-stacks/pull/433), [440](https://github.com/jupyter/docker-stacks/issues/440), and [roadmap note](https://github.com/jupyter/roadmap/blob/master/accepted/migration-to-python-3-only.md)), the docker-stacks folks removed the python 2 kernel support. The last tag git in the repo to support python 2 is: `82b978b3ceeb`. These are also promulgated to the DockerHub repository. So jupyter/datascience-notebook:82b978b3ceeb should support Python 2. In an experiment, it appears it can't just be run unchanged and work.
+
+Alternatively, we can add Python 2 support to an existing stack. Most likely its the datascience-notebook.
+There are recipes for this, but it appears to be that it's tricky and it changes over time, so tieing to a particular release of the parent stack will be important.
+
+The recpipe for this, outlined in the dockerfile below, installs a Python 2 kernel into the standard datascience noteobook. What it doesn't do, is install all of the packages (e.g. Pandas, numpy etc.), that will have to be done separately, if it gets done at all.
+
+```Dockerfile
+ARG VERSION=610bb8b938db
+FROM jupyter/datascience-notebook:${VERSION}
+
+# Create a Python 2.x environment using conda including at least the ipython kernel
+# and the kernda utility. Add any additional packages you want available for use
+# in a Python 2 notebook to the first line here (e.g., pandas, matplotlib, etc.)
+RUN conda create --quiet --yes -p $CONDA_DIR/envs/python2 python=2.7 ipython kernda ipykernel && conda clean -tipsy
+
+USER root
+
+# Create a global kernelspec in the image and modify it so that it properly activates
+# the python2 conda environment.
+RUN $CONDA_DIR/envs/python2/bin/python -m ipykernel install && $CONDA_DIR/envs/python2/bin/kernda -o -y /usr/local/share/jupyter/kernels/python2/kernel.json
+
+USER $NB_USER
+```
 
 # Updating the HELM Repo
 
