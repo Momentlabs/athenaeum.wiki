@@ -16,7 +16,7 @@
       1. [Configuration](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#configuration)
       2. [Service Discovery](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#service-discovery)
       3. [KubeSpawner](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#kubespawner)
-   2. [Notbook](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes)
+   2. [Notebook](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes)
       1. [Startup](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes#startup)
       2. [Config](https://github.com/Momentlabs/athenaeum/wiki/Jupyter-Notebook-Notes#notebook-config)
    3. [Storage](https://github.com/Momentlabs/athenaeum/wiki/Storage-Notes)
