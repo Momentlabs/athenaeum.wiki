@@ -1,5 +1,6 @@
 1. [Operations](https://github.com/Momentlabs/athenaeum/wiki/Operations)
-   1. [Cluster Provisioning](https://github.com/Momentlabs/athenaeum/wiki/Operations#athenaeum-cluster-provisioning)
+   1. [Installing Tools](https://github.com/Momentlabs/athenaeum/wiki/Installing-Tools-in-a-new-environment.)
+   2. [Cluster Provisioning](https://github.com/Momentlabs/athenaeum/wiki/Operations#athenaeum-cluster-provisioning)
    2. [Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#images)
       1. [Building an Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#building-an-image)
       2. [Pre-pulling Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#pre-pulling-images)
