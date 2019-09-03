@@ -16,12 +16,18 @@ Some useful gcloud commands
 |gcloud config set project momentlabs-jupyter|sets the cofiguration variable core/project to momentlabs-jupyter.|
 |gcloud config --help|Displays a man page for the config command|
 
+## Github
+SSH connection to github is required, at least by Terraform, and so ensuring that your github account has an SSH key is required.
+
+This is described here: https:[//help.github.com/en/articles/adding-a-new-ssh-key-to-your-github-account](https://help.github.com/en/articles/adding-a-new-ssh-key-to-your-github-account)
 
 ## Homebrew
-We'll use homebrew as a package manager. This is described here: https://brew.sh/[https://brew.sh/]
+We'll use Homebrew as a package manager. This is described here: [https://brew.sh/](https://brew.sh/)
 
 ## Terraform
 Terraform is the cluster provisioning tool. Docs are found at: [https://www.terraform.io/docs/index.html](https://www.terraform.io/docs/index.html)
+
+Terraform requires Github access to get modules from our local repository.
 
 ```
 brew install terraform
