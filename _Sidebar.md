@@ -1,17 +1,17 @@
-1. [Operations](https://github.com/Momentlabs/athenaeum/wiki/Operations)
-   1. [Dev Prep & Tools](https://github.com/Momentlabs/athenaeum/wiki/Installing-Tools-in-a-new-environment.)
-   2. [Cluster Provisioning](https://github.com/Momentlabs/athenaeum/wiki/Operations#athenaeum-cluster-provisioning)
+1. [Dev Prep & Tools](https://github.com/Momentlabs/athenaeum/wiki/Installing-Tools-in-a-new-environment.)
+2. [Operations](https://github.com/Momentlabs/athenaeum/wiki/Operations)
+   1. [Cluster Provisioning](https://github.com/Momentlabs/athenaeum/wiki/Operations#athenaeum-cluster-provisioning)
    2. [Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#images)
       1. [Building an Image](https://github.com/Momentlabs/athenaeum/wiki/Operations#building-an-image)
       2. [Pre-pulling Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#pre-pulling-images)
       3. [Notebook Images](https://github.com/Momentlabs/athenaeum/wiki/Operations#notebook-images)
    3.  [Updating Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Operations#updating-the-helm-repo)
    4. [Monitoring Builds](https://github.com/Momentlabs/athenaeum/wiki/Operations#monitoring-builds)
-2. Theory
+3. Theory
    1. [Cert Manager](https://github.com/Momentlabs/athenaeum/wiki/Cert-Manager)
    2. [DNS Ingress](https://github.com/Momentlabs/athenaeum/wiki/DNS-&-Ingress)
    3. [Helm Repo](https://github.com/Momentlabs/athenaeum/wiki/Helm-Repo)
-3. Notes
+4. Notes
    1. [JupyteHub](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes)
       1. [Configuration](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#configuration)
       2. [Service Discovery](https://github.com/Momentlabs/athenaeum/wiki/JupyterHub-Notes#service-discovery)
